@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { withDb } from "@/lib/db";
+import { deleteImageBytes, withDb } from "@/lib/db";
 import { saveImageFiles } from "@/lib/media";
 
 type Context = { params: Promise<{ id: string }> };
@@ -37,5 +37,33 @@ export async function POST(request: Request, context: Context) {
   if (!product) return NextResponse.json({ error: "找不到商品" }, { status: 404 });
   revalidatePath("/");
   revalidatePath(`/admin/products/${id}`);
+  return NextResponse.json({ ok: true, images: product.images });
+}
+
+export async function DELETE(request: Request, context: Context) {
+  const { id } = await context.params;
+  const body = (await request.json().catch(() => null)) as { urls?: unknown } | null;
+  const urls = Array.isArray(body?.urls) ? body.urls.filter((item): item is string => typeof item === "string") : [];
+  if (!urls.length) return NextResponse.json({ error: "請選擇要刪除的圖片" }, { status: 400 });
+
+  const product = await withDb((db) => {
+    const current = db.products.find((item) => item.id === id);
+    if (!current) return null;
+    const remove = new Set(urls);
+    current.images = current.images.filter((src) => !remove.has(src));
+    current.updatedAt = new Date().toISOString();
+    return current;
+  });
+  if (!product) return NextResponse.json({ error: "找不到商品" }, { status: 404 });
+
+  const fileIds = urls.flatMap((url) => {
+    const match = url.match(/^\/api\/media\/([a-z0-9-]+)$/i);
+    return match?.[1] ? [match[1]] : [];
+  });
+  await deleteImageBytes(fileIds);
+
+  revalidatePath("/");
+  revalidatePath(`/admin/products/${id}`);
+  revalidatePath(`/product/${id}`);
   return NextResponse.json({ ok: true, images: product.images });
 }

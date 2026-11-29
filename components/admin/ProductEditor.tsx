@@ -39,6 +39,7 @@ export function ProductEditor({ product }: { product: Product }) {
   const router = useRouter();
   const [form, setForm] = useState<Editable>(() => toEditable(product));
   const [images, setImages] = useState(product.images);
+  const [pickedImages, setPickedImages] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -211,13 +212,54 @@ export function ProductEditor({ product }: { product: Product }) {
 
       <aside className="space-y-4">
         <section className="rounded-3xl border border-line bg-white p-4">
-          <h2 className="text-sm font-bold">商品圖片</h2>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold">商品圖片</h2>
+            <button
+              type="button"
+              disabled={!pickedImages.length || pending}
+              className="text-xs font-semibold text-danger disabled:opacity-40"
+              onClick={async () => {
+                if (!window.confirm(`刪除所選的 ${pickedImages.length} 張圖片？`)) return;
+                setPending(true);
+                setError("");
+                const response = await fetch(`/api/admin/products/${product.id}/images`, {
+                  method: "DELETE",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ urls: pickedImages }),
+                });
+                const data = (await response.json().catch(() => ({}))) as { images?: string[]; error?: string };
+                setPending(false);
+                if (!response.ok) {
+                  setError(data.error || "沒有刪除圖片");
+                  return;
+                }
+                setImages(data.images ?? []);
+                setPickedImages([]);
+                router.refresh();
+              }}
+            >
+              刪除所選
+            </button>
+          </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {images.length === 0 ? <p className="col-span-2 text-xs text-pebble">還沒有圖片，正式上架前需要至少一張。</p> : null}
-            {images.map((src) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={src} src={src} alt="" className="h-28 w-full rounded-2xl object-cover" />
-            ))}
+            {images.map((src) => {
+              const picked = pickedImages.includes(src);
+              return (
+                <button
+                  key={src}
+                  type="button"
+                  className={`relative overflow-hidden rounded-2xl ${picked ? "ring-2 ring-danger" : ""}`}
+                  onClick={() =>
+                    setPickedImages((current) => (current.includes(src) ? current.filter((item) => item !== src) : [...current, src]))
+                  }
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" className="h-28 w-full object-cover" />
+                  <span className="absolute top-1.5 left-1.5 rounded-full bg-paper/90 px-1.5 py-0.5 text-micro">{picked ? "已選" : "選取"}</span>
+                </button>
+              );
+            })}
           </div>
           <input
             type="file"

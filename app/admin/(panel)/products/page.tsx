@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProductList } from "@/components/admin/ProductList";
 import { IngestNotice } from "./ingest-notice";
 import { readDb } from "@/lib/db";
 import { formatTaipei, hkd, tierFor } from "@/lib/pricing";
@@ -35,32 +36,23 @@ export default async function ProductsPage({
         </div>
       </div>
       <IngestNotice />
-      {products.length === 0 ? <p className="text-sm text-pebble">這個狀態目前沒有商品。</p> : null}
-      <ul className="grid gap-3">
-        {products.map((product) => {
-          const price = tierFor(product.tiers, 1)?.price ?? 0;
-          return (
-            <li key={product.id}>
-              <Link href={`/admin/products/${product.id}`} className="flex gap-4 rounded-3xl border border-line bg-paper p-3">
-                {product.images[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={product.images[0]} alt="" className="h-20 w-20 rounded-2xl object-cover" />
-                ) : (
-                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-sand text-micro text-pebble">無圖</div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-caption font-semibold text-sage">{product.brand}</p>
-                  <h2 className="truncate font-bold">{product.title}</h2>
-                  <p className="mt-1 text-xs text-stone">
-                    {product.status === "published" ? "已上架" : "待上架"}
-                    {product.images.length === 0 ? " ・ 缺圖" : ""} ・ {price ? hkd(price) : "未定價"} ・ {formatTaipei(product.updatedAt)}
-                  </p>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {products.length === 0 ? (
+        <p className="text-sm text-pebble">這個狀態目前沒有商品。</p>
+      ) : (
+        <ProductList
+          products={products.map((product) => {
+            const price = tierFor(product.tiers, 1)?.price ?? 0;
+            return {
+              id: product.id,
+              brand: product.brand,
+              title: product.title,
+              status: product.status,
+              image: product.images[0] ?? "",
+              detail: `${product.status === "published" ? "已上架" : "待上架"}${product.images.length === 0 ? " ・ 缺圖" : ""} ・ ${price ? hkd(price) : "未定價"} ・ ${formatTaipei(product.updatedAt)}`,
+            };
+          })}
+        />
+      )}
     </main>
   );
 }

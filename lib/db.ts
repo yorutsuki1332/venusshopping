@@ -211,6 +211,13 @@ export async function readImageBytes(id: string) {
   return row ?? null;
 }
 
+export async function deleteImageBytes(ids: string[]) {
+  const clean = ids.filter((id) => /^[a-z0-9-]+$/i.test(id));
+  if (!databaseUrl() || clean.length === 0) return;
+  const db = sql();
+  await db`delete from shop_files where id in ${db(clean)}`;
+}
+
 function normalize(db: Database): Database {
   db.settings.fpsId ??= "";
   db.settings.fpsName ??= "";
