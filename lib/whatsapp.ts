@@ -20,10 +20,12 @@ type WaMessage = {
 type WaPayload = {
   entry?: {
     changes?: {
-      value?: { messages?: WaMessage[] };
+      value?: { metadata?: { phone_number_id?: string }; messages?: WaMessage[] };
     }[];
   }[];
 };
+
+type Inbound = { message: WaMessage; phoneNumberId: string };
 
 export function signaturesMatch(rawBody: string, header: string | null, secret: string) {
   if (!header?.startsWith("sha256=")) return false;
@@ -34,10 +36,11 @@ export function signaturesMatch(rawBody: string, header: string | null, secret: 
 }
 
 function messagesOf(payload: WaPayload) {
-  const messages: WaMessage[] = [];
+  const messages: Inbound[] = [];
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
-      for (const message of change.value?.messages ?? []) messages.push(message);
+      const phoneNumberId = change.value?.metadata?.phone_number_id?.trim() ?? "";
+      for (const message of change.value?.messages ?? []) messages.push({ message, phoneNumberId });
     }
   }
   return messages;
@@ -60,42 +63,26 @@ function graphFailure(status: number, raw: string) {
   return `圖片下載失敗 ${code || status}${brief ? ` ${brief}` : ""}`;
 }
 
-async function fetchBytes(url: string, token: string, withAuth: boolean) {
-  return fetch(url, {
-    headers: {
-      ...(withAuth ? { Authorization: `Bearer ${token}` } : {}),
-      "User-Agent": "venusshopping",
-    },
-    redirect: "manual",
-  });
-}
+const MEDIA_HEADERS = { "User-Agent": "curl/7.64.1" };
 
 async function downloadBytes(url: string, token: string) {
-  let current = url;
-  let withAuth = true;
-  for (let hop = 0; hop < 4; hop += 1) {
-    const response = await fetchBytes(current, token, withAuth);
-    if (response.status >= 300 && response.status < 400) {
-      const next = response.headers.get("location");
-      if (!next) throw new Error(`圖片下載失敗 ${response.status}`);
-      current = new URL(next, current).toString();
-      withAuth = false;
-      continue;
-    }
-    if (!response.ok && !withAuth) {
-      const retry = await fetchBytes(current, token, true);
-      if (retry.ok) return Buffer.from(await retry.arrayBuffer());
-      throw new Error(graphFailure(retry.status, await retry.text()));
-    }
-    if (!response.ok) throw new Error(graphFailure(response.status, await response.text()));
-    return Buffer.from(await response.arrayBuffer());
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}`, ...MEDIA_HEADERS },
+  });
+  const buffer = Buffer.from(await response.arrayBuffer());
+  const type = response.headers.get("content-type") ?? "";
+  const looksLikeFile = buffer.length > 32 && buffer[0] !== 0x7b && buffer[0] !== 0x3c;
+  if (!response.ok || !looksLikeFile || type.includes("json") || type.includes("html")) {
+    throw new Error(graphFailure(response.status, buffer.subarray(0, 500).toString("utf8")));
   }
-  throw new Error("圖片下載失敗 轉址過多");
+  return buffer;
 }
 
-async function downloadImage(mediaId: string, token: string) {
-  const meta = await fetch(`${GRAPH}/${mediaId}`, {
-    headers: { Authorization: `Bearer ${token}` },
+async function downloadImage(mediaId: string, token: string, phoneNumberId: string) {
+  const metaUrl = new URL(`${GRAPH}/${mediaId}`);
+  if (phoneNumberId) metaUrl.searchParams.set("phone_number_id", phoneNumberId);
+  const meta = await fetch(metaUrl, {
+    headers: { Authorization: `Bearer ${token}`, ...MEDIA_HEADERS },
   });
   if (!meta.ok) throw new Error(graphFailure(meta.status, await meta.text()));
   const body = (await meta.json()) as { url?: string };
@@ -166,7 +153,8 @@ function bindOneToOne(
 export async function ingestWhatsAppPayload(payload: WaPayload) {
   const token = process.env.WHATSAPP_TOKEN ?? "";
   let created = 0;
-  for (const message of messagesOf(payload)) {
+  for (const inbound of messagesOf(payload)) {
+    const message = inbound.message;
     const messageId = message.id?.trim() ?? "";
     const sender = message.from?.trim() || "WhatsApp";
     const text = (message.type === "image" ? message.image?.caption : message.text?.body)?.trim() ?? "";
@@ -178,7 +166,7 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
     if (mediaId && !token) imageError = "尚未設定 WHATSAPP_TOKEN";
     if (mediaId && token) {
       try {
-        image = (await downloadImage(mediaId, token)) ?? "";
+        image = (await downloadImage(mediaId, token, inbound.phoneNumberId)) ?? "";
         if (!image) imageError = "圖片下載失敗";
       } catch (error) {
         imageError = error instanceof Error ? error.message : "圖片下載失敗";
