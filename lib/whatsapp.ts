@@ -120,25 +120,46 @@ function waitingImages(db: { settings: { whatsappPendingImages?: { sender: strin
   return images;
 }
 
-function newestPending(db: { products: Product[] }, sender: string) {
-  return db.products.find(
-    (product) => product.status === "pending" && senderKey(product.source.sender) === senderKey(sender),
-  );
+function pendingBatch(db: { products: Product[] }, sender: string) {
+  const cutoff = Date.now() - 3 * 60 * 1000;
+  return db.products
+    .filter(
+      (product) =>
+        product.status === "pending" &&
+        senderKey(product.source.sender) === senderKey(sender) &&
+        Date.parse(product.createdAt) >= cutoff,
+    )
+    .reverse();
 }
 
-function bindRecentImages(db: { products: Product[]; settings: { whatsappPendingImages?: { sender: string; url: string; at: string; placedOn: string }[] } }, sender: string) {
-  const newest = newestPending(db, sender);
-  if (!newest) return;
-  const created = Date.parse(newest.createdAt);
-  if (Date.now() - created > 10 * 60 * 1000) return;
-  const loose = waitingImages(db).filter((item) => senderKey(item.sender) === senderKey(sender) && !item.placedOn);
-  for (const item of loose) {
-    const at = Date.parse(item.at);
-    if (at < created - 3 * 60 * 1000 || at > created + 10 * 60 * 1000) continue;
-    if (!newest.images.includes(item.url)) newest.images.push(item.url);
-    item.placedOn = newest.id;
-    newest.updatedAt = new Date().toISOString();
-    newest.source.imageNote = "";
+function looseImages(
+  db: { settings: { whatsappPendingImages?: { sender: string; url: string; at: string; placedOn: string }[] } },
+  sender: string,
+) {
+  const cutoff = Date.now() - 3 * 60 * 1000;
+  return waitingImages(db)
+    .filter((item) => senderKey(item.sender) === senderKey(sender) && !item.placedOn && Date.parse(item.at) >= cutoff)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+function placeImage(product: Product, item: { url: string; placedOn: string }) {
+  if (!product.images.includes(item.url)) product.images.push(item.url);
+  item.placedOn = product.id;
+  product.updatedAt = new Date().toISOString();
+  product.source.imageNote = "";
+}
+
+function bindOneToOne(
+  db: { products: Product[]; settings: { whatsappPendingImages?: { sender: string; url: string; at: string; placedOn: string }[] } },
+  sender: string,
+) {
+  const empty = pendingBatch(db, sender).filter((product) => product.images.length === 0);
+  const loose = looseImages(db, sender);
+  const count = Math.min(empty.length, loose.length);
+  for (let index = 0; index < count; index += 1) {
+    const product = empty[index];
+    const item = loose[index];
+    if (product && item) placeImage(product, item);
   }
 }
 
@@ -175,24 +196,21 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
       if (!text) {
         if (image) {
           waitingImages(db).push({ sender, url: image, at: messageAt, placedOn: "" });
-          bindRecentImages(db, sender);
+          bindOneToOne(db, sender);
         } else if (mediaId) {
-          const newest = newestPending(db, sender);
+          const waiting = pendingBatch(db, sender).find((product) => product.images.length === 0);
           const note = imageError || "圖片下載失敗";
-          if (newest && Date.now() - Date.parse(newest.createdAt) < 10 * 60 * 1000) newest.source.imageNote = note;
+          if (waiting) waiting.source.imageNote = note;
           db.settings.whatsappImageNote = note;
         }
         if (messageId && image) db.settings.whatsappMessageIds = remember(seen, messageId);
         return image ? 1 : 0;
       }
 
-      const recentCutoff = Date.now() - 3 * 60 * 1000;
-      const held = waitingImages(db).filter(
-        (item) => senderKey(item.sender) === senderKey(sender) && !item.placedOn && Date.parse(item.at) >= recentCutoff,
-      );
-      db.settings.whatsappPendingImages = waitingImages(db).filter((item) => !held.includes(item));
-      const urls = [...new Set([...(image ? [image] : []), ...held.map((item) => item.url)])];
       const drafts = parseWhatsAppCatalog(text);
+      const own = image ? [image] : [];
+      const held = looseImages(db, sender).slice(0, Math.max(drafts.length - own.length, 0));
+      const urls = [...own, ...held.map((item) => item.url)];
       const { buckets } = assignImages(drafts.length, urls);
       const createdProducts: Product[] = drafts.map((draft, index) => ({
         id: newId("p"),
@@ -216,15 +234,19 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
           sender,
           text: draft.raw,
           receivedAt,
-          imageNote: urls.length ? "" : imageError || db.settings.whatsappImageNote || "",
+          imageNote: (buckets[index]?.length ?? 0) > 0 ? "" : imageError || db.settings.whatsappImageNote || "",
         },
         createdAt: receivedAt,
         updatedAt: receivedAt,
         publishedAt: null,
       }));
       db.products = [...createdProducts, ...db.products];
+      held.forEach((item, index) => {
+        const product = createdProducts[own.length + index];
+        if (product) item.placedOn = product.id;
+      });
       if (urls.length) db.settings.whatsappImageNote = "";
-      for (const item of held) item.placedOn = createdProducts[0]?.id ?? "";
+      bindOneToOne(db, sender);
       if (messageId) db.settings.whatsappMessageIds = remember(seen, messageId);
       return createdProducts.length;
     });
