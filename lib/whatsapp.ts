@@ -43,16 +43,64 @@ function messagesOf(payload: WaPayload) {
   return messages;
 }
 
+function graphFailure(status: number, raw: string) {
+  let code = "";
+  let message = "";
+  try {
+    const parsed = JSON.parse(raw) as { error?: { code?: number; message?: string } };
+    code = parsed.error?.code ? String(parsed.error.code) : "";
+    message = parsed.error?.message ?? "";
+  } catch {
+    message = raw.replace(/\s+/g, " ").trim();
+  }
+  if (code === "190" || /access token|session has expired|OAuthException/i.test(message)) {
+    return "WHATSAPP_TOKEN 已過期";
+  }
+  const brief = message.replace(/\s+/g, " ").trim().slice(0, 40);
+  return `圖片下載失敗 ${code || status}${brief ? ` ${brief}` : ""}`;
+}
+
+async function fetchBytes(url: string, token: string, withAuth: boolean) {
+  return fetch(url, {
+    headers: {
+      ...(withAuth ? { Authorization: `Bearer ${token}` } : {}),
+      "User-Agent": "venusshopping",
+    },
+    redirect: "manual",
+  });
+}
+
+async function downloadBytes(url: string, token: string) {
+  let current = url;
+  let withAuth = true;
+  for (let hop = 0; hop < 4; hop += 1) {
+    const response = await fetchBytes(current, token, withAuth);
+    if (response.status >= 300 && response.status < 400) {
+      const next = response.headers.get("location");
+      if (!next) throw new Error(`圖片下載失敗 ${response.status}`);
+      current = new URL(next, current).toString();
+      withAuth = false;
+      continue;
+    }
+    if (!response.ok && !withAuth) {
+      const retry = await fetchBytes(current, token, true);
+      if (retry.ok) return Buffer.from(await retry.arrayBuffer());
+      throw new Error(graphFailure(retry.status, await retry.text()));
+    }
+    if (!response.ok) throw new Error(graphFailure(response.status, await response.text()));
+    return Buffer.from(await response.arrayBuffer());
+  }
+  throw new Error("圖片下載失敗 轉址過多");
+}
+
 async function downloadImage(mediaId: string, token: string) {
   const meta = await fetch(`${GRAPH}/${mediaId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!meta.ok) return null;
+  if (!meta.ok) throw new Error(graphFailure(meta.status, await meta.text()));
   const body = (await meta.json()) as { url?: string };
-  if (!body.url) return null;
-  const file = await fetch(body.url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!file.ok) return null;
-  const buffer = Buffer.from(await file.arrayBuffer());
+  if (!body.url) throw new Error("圖片下載失敗 沒有網址");
+  const buffer = await downloadBytes(body.url, token);
   return saveImageBuffer(buffer);
 }
 
@@ -105,12 +153,15 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
     if (!text && !mediaId) continue;
 
     let image = "";
-    if (mediaId && !token) console.log(JSON.stringify({ image: "missing WHATSAPP_TOKEN" }));
+    let imageError = "";
+    if (mediaId && !token) imageError = "尚未設定 WHATSAPP_TOKEN";
     if (mediaId && token) {
       try {
         image = (await downloadImage(mediaId, token)) ?? "";
+        if (!image) imageError = "圖片下載失敗";
       } catch (error) {
-        console.log(JSON.stringify({ image: "download failed", message: error instanceof Error ? error.message : "unknown" }));
+        imageError = error instanceof Error ? error.message : "圖片下載失敗";
+        console.log(JSON.stringify({ image: "download failed", message: imageError }));
         image = "";
       }
     }
@@ -127,7 +178,7 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
           bindRecentImages(db, sender);
         } else if (mediaId) {
           const newest = newestPending(db, sender);
-          const note = token ? "圖片下載失敗" : "尚未設定 WHATSAPP_TOKEN";
+          const note = imageError || "圖片下載失敗";
           if (newest && Date.now() - Date.parse(newest.createdAt) < 10 * 60 * 1000) newest.source.imageNote = note;
           db.settings.whatsappImageNote = note;
         }
@@ -165,7 +216,7 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
           sender,
           text: draft.raw,
           receivedAt,
-          imageNote: urls.length ? "" : db.settings.whatsappImageNote || "",
+          imageNote: urls.length ? "" : imageError || db.settings.whatsappImageNote || "",
         },
         createdAt: receivedAt,
         updatedAt: receivedAt,

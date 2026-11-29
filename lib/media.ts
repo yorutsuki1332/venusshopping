@@ -38,8 +38,8 @@ async function writeImage(buffer: Buffer, mime: string) {
 }
 
 export async function saveImageBuffer(buffer: Buffer) {
-  if (buffer.length > 4 * 1024 * 1024) {
-    throw new Error("單張圖片請小於 4MB");
+  if (buffer.length > 8 * 1024 * 1024) {
+    throw new Error("單張圖片請小於 8MB");
   }
   const mime = sniff(buffer);
   if (!mime || !TYPES[mime]) {
