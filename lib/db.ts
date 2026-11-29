@@ -200,12 +200,15 @@ function sleepSync(ms: number) {
 }
 
 function withLock<T>(fn: () => T): T {
+  ensure();
   const started = Date.now();
   let fd: number | null = null;
   while (fd === null) {
     try {
       fd = fs.openSync(lockFile, "wx");
-    } catch {
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "EEXIST") throw error;
       try {
         const stat = fs.statSync(lockFile);
         if (Date.now() - stat.mtimeMs > 10000) fs.unlinkSync(lockFile);
