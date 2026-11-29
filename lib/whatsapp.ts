@@ -94,17 +94,17 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
       const receivedAt = new Date().toISOString();
 
       if (!text) {
-        const latest = db.products.find(
-          (product) =>
-            product.status === "pending" &&
-            product.source.sender === sender &&
-            product.images.length === 0 &&
-            Date.now() - Date.parse(product.updatedAt) < 30 * 60 * 1000,
+        const newest = db.products.find(
+          (product) => product.status === "pending" && product.source.sender === sender,
         );
-        if (image && latest) {
-          latest.images.push(image);
-          latest.updatedAt = receivedAt;
-          waitingImages(db).push({ sender, url: image, at: receivedAt, placedOn: latest.id });
+        const followUp =
+          newest &&
+          newest.images.length === 0 &&
+          Date.now() - Date.parse(newest.createdAt) < 2 * 60 * 1000;
+        if (image && followUp && newest) {
+          newest.images.push(image);
+          newest.updatedAt = receivedAt;
+          waitingImages(db).push({ sender, url: image, at: receivedAt, placedOn: newest.id });
         } else if (image) {
           waitingImages(db).push({ sender, url: image, at: receivedAt, placedOn: "" });
         }
