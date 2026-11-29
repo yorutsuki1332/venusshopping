@@ -59,6 +59,7 @@ function seed(): Database {
       fpsId: "",
       fpsName: "",
       whatsappMessageIds: [],
+      whatsappPendingImages: [],
     },
     products: [
       published({
@@ -214,6 +215,7 @@ function normalize(db: Database): Database {
   db.settings.fpsId ??= "";
   db.settings.fpsName ??= "";
   db.settings.whatsappMessageIds ??= [];
+  db.settings.whatsappPendingImages ??= [];
   for (const product of db.products) {
     product.description ??= "";
     product.cutoff ??= "";

@@ -74,6 +74,7 @@ export type ShopSettings = {
   fpsId: string;
   fpsName: string;
   whatsappMessageIds: string[];
+  whatsappPendingImages: { sender: string; url: string; at: string; placedOn: string }[];
 };
 
 export type Database = {

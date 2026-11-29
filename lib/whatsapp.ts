@@ -60,6 +60,13 @@ function remember(ids: string[], messageId: string) {
   return [...ids.filter((id) => id !== messageId), messageId].slice(-200);
 }
 
+function waitingImages(db: { settings: { whatsappPendingImages?: { sender: string; url: string; at: string; placedOn: string }[] } }) {
+  const cutoff = Date.now() - 30 * 60 * 1000;
+  const images = (db.settings.whatsappPendingImages ?? []).filter((item) => Date.parse(item.at) >= cutoff);
+  db.settings.whatsappPendingImages = images;
+  return images;
+}
+
 export async function ingestWhatsAppPayload(payload: WaPayload) {
   const token = process.env.WHATSAPP_TOKEN ?? "";
   let created = 0;
@@ -93,13 +100,33 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
             product.source.sender === sender &&
             Date.now() - Date.parse(product.updatedAt) < 30 * 60 * 1000,
         );
-        if (latest && image) latest.images.push(image);
+        if (image) {
+          waitingImages(db).push({
+            sender,
+            url: image,
+            at: receivedAt,
+            placedOn: latest ? latest.id : "",
+          });
+          if (latest) {
+            latest.images.push(image);
+            latest.updatedAt = receivedAt;
+          }
+        }
         if (messageId) db.settings.whatsappMessageIds = remember(seen, messageId);
-        return latest && image ? 1 : 0;
+        return image ? 1 : 0;
       }
 
+      const held = waitingImages(db).filter((item) => item.sender === sender);
+      const take = held.filter((item) => !item.placedOn || Date.now() - Date.parse(item.at) < 15 * 60 * 1000);
+      db.settings.whatsappPendingImages = waitingImages(db).filter((item) => !take.includes(item));
+      for (const item of take) {
+        const host = db.products.find((product) => product.id === item.placedOn);
+        if (!host) continue;
+        host.images = host.images.filter((url) => url !== item.url);
+      }
+      const urls = [...(image ? [image] : []), ...take.map((item) => item.url)];
       const drafts = parseWhatsAppCatalog(text);
-      const { buckets } = assignImages(drafts.length, image ? [image] : []);
+      const { buckets } = assignImages(drafts.length, urls);
       const createdProducts: Product[] = drafts.map((draft, index) => ({
         id: newId("p"),
         status: "pending",
