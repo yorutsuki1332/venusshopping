@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { Product } from "@/lib/types";
-import { ntd, tierFor } from "@/lib/pricing";
+import { hkd, tierFor } from "@/lib/pricing";
 import { JoinPanel } from "./JoinPanel";
 
 export function Lookbook({ products }: { products: Product[] }) {
@@ -52,9 +52,9 @@ export function Lookbook({ products }: { products: Product[] }) {
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     {product.origPrice > price ? (
-                      <span className="mr-1 text-xs text-dust line-through">{ntd(product.origPrice)}</span>
+                      <span className="mr-1 text-xs text-dust line-through">{hkd(product.origPrice)}</span>
                     ) : null}
-                    <span className="text-xl font-bold text-bark">{ntd(price)}</span>
+                    <span className="text-xl font-bold text-bark">{hkd(price)}</span>
                   </div>
                   <span className="rounded-full bg-sage/20 px-2.5 py-0.5 text-caption font-medium text-moss">
                     {product.joined} 人已跟團

@@ -9,8 +9,8 @@ export function tierFor(tiers: Tier[], qty: number) {
   return current;
 }
 
-export function ntd(amount: number) {
-  return `NT$ ${Math.round(amount).toLocaleString("zh-Hant-TW")}`;
+export function hkd(amount: number) {
+  return `HK$ ${Math.round(amount).toLocaleString("zh-Hant-HK")}`;
 }
 
 export function formatTaipei(iso: string) {

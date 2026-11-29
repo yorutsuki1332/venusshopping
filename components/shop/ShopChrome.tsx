@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ntd } from "@/lib/pricing";
+import { hkd } from "@/lib/pricing";
 import { Countdown } from "./Countdown";
 import { useCart } from "./CartProvider";
 
@@ -82,7 +82,7 @@ export function ShopChrome({
                       <p className="mt-0.5 text-caption text-stone">規格：{line.spec}</p>
                       <div className="mt-2 flex items-center justify-between">
                         <span className="text-xs font-bold text-cocoa">
-                          {ntd(line.unitPrice)} × {line.qty}
+                          {hkd(line.unitPrice)} × {line.qty}
                         </span>
                         <button type="button" onClick={() => removeLine(line.key)} className="text-caption text-dust underline">
                           移除
@@ -96,10 +96,10 @@ export function ShopChrome({
             <div className="border-t border-seam px-5 py-4">
               <div className="mb-1 flex items-center justify-between">
                 <span className="text-sm text-mist">預訂合計</span>
-                <span className="text-xl font-bold">{ntd(total)}</span>
+                <span className="text-xl font-bold">{hkd(total)}</span>
               </div>
               <p className="mb-3 text-caption text-sage">
-                {total >= giftThreshold ? `已達${giftLabel}` : remain > 0 && total > 0 ? `再湊 ${ntd(remain)}，${giftLabel}` : giftLabel}
+                {total >= giftThreshold ? `已達${giftLabel}` : remain > 0 && total > 0 ? `再湊 ${hkd(remain)}，${giftLabel}` : giftLabel}
               </p>
               <Link
                 href="/checkout"

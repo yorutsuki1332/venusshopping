@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FpsPanel } from "@/components/shop/FpsPanel";
 import { readDb } from "@/lib/db";
-import { formatTaipei, ntd } from "@/lib/pricing";
+import { formatTaipei, hkd } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +28,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   {item.spec} × {item.qty}
                 </span>
               </span>
-              <span>{ntd(item.unitPrice * item.qty)}</span>
+              <span>{hkd(item.unitPrice * item.qty)}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-xl font-bold">{ntd(order.total)}</p>
+        <p className="mt-4 text-xl font-bold">{hkd(order.total)}</p>
         <FpsPanel
           orderId={order.id}
           total={order.total}

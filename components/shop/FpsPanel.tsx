@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ntd } from "@/lib/pricing";
+import { hkd } from "@/lib/pricing";
 import type { PaymentStatus } from "@/lib/types";
 
 export function FpsPanel({
@@ -52,7 +52,7 @@ export function FpsPanel({
   return (
     <section className="mt-6 rounded-3xl bg-sand p-4 text-left">
       <p className="text-xs font-semibold tracking-wider text-sage-ink">轉數快 FPS</p>
-      <h2 className="font-serif-tc mt-1 text-lg font-bold text-ink">請用轉數快支付 {ntd(total)}</h2>
+      <h2 className="font-serif-tc mt-1 text-lg font-bold text-ink">請用轉數快支付 {hkd(total)}</h2>
       <p className="mt-1 text-xs leading-relaxed text-stone">付款只收轉數快。轉帳時在備註填上訂單編號，方便店家對到這一筆。</p>
       {fpsId ? (
         <dl className="mt-4 space-y-2 text-sm">
@@ -73,7 +73,7 @@ export function FpsPanel({
           ) : null}
           <div className="flex items-center justify-between gap-3">
             <dt className="text-pebble">金額</dt>
-            <dd className="font-semibold">{ntd(total)}</dd>
+            <dd className="font-semibold">{hkd(total)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
             <dt className="text-pebble">訂單編號</dt>

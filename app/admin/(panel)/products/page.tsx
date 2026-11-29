@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { IngestNotice } from "./ingest-notice";
 import { readDb } from "@/lib/db";
-import { formatTaipei, ntd, tierFor } from "@/lib/pricing";
+import { formatTaipei, hkd, tierFor } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +53,7 @@ export default async function ProductsPage({
                   <h2 className="truncate font-bold">{product.title}</h2>
                   <p className="mt-1 text-xs text-stone">
                     {product.status === "published" ? "已上架" : "待上架"}
-                    {product.images.length === 0 ? " ・ 缺圖" : ""} ・ {price ? ntd(price) : "未定價"} ・ {formatTaipei(product.updatedAt)}
+                    {product.images.length === 0 ? " ・ 缺圖" : ""} ・ {price ? hkd(price) : "未定價"} ・ {formatTaipei(product.updatedAt)}
                   </p>
                 </div>
               </Link>

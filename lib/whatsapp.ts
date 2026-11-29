@@ -71,10 +71,12 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
     if (!text && !mediaId) continue;
 
     let image = "";
+    if (mediaId && !token) console.log(JSON.stringify({ image: "missing WHATSAPP_TOKEN" }));
     if (mediaId && token) {
       try {
         image = (await downloadImage(mediaId, token)) ?? "";
-      } catch {
+      } catch (error) {
+        console.log(JSON.stringify({ image: "download failed", message: error instanceof Error ? error.message : "unknown" }));
         image = "";
       }
     }

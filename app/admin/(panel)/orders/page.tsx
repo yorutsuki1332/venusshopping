@@ -1,6 +1,6 @@
 import { OrderActions } from "@/components/admin/OrderActions";
 import { readDb } from "@/lib/db";
-import { formatTaipei, ntd } from "@/lib/pricing";
+import { formatTaipei, hkd } from "@/lib/pricing";
 import type { PaymentStatus } from "@/lib/types";
 
 const statusLabel: Record<PaymentStatus, string> = {
@@ -34,12 +34,12 @@ export default async function OrdersPage() {
             <ul className="mt-3 space-y-1 text-sm">
               {order.items.map((item, index) => (
                 <li key={`${item.productId}-${index}`}>
-                  {item.title} ・ {item.spec} × {item.qty} ・ {ntd(item.unitPrice * item.qty)}
+                  {item.title} ・ {item.spec} × {item.qty} ・ {hkd(item.unitPrice * item.qty)}
                 </li>
               ))}
             </ul>
             <p className="mt-2 font-bold">
-              {ntd(order.total)}
+              {hkd(order.total)}
               <span className="ml-2 text-xs font-semibold text-sage-ink">轉數快・{statusLabel[order.paymentStatus]}</span>
             </p>
             <p className="mt-1 text-caption text-pebble">訂單編號 {order.id}</p>

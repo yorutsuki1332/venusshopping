@@ -98,7 +98,7 @@ export function ProductEditor({ product }: { product: Product }) {
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="徽章文字" value={form.badge} onChange={(badge) => setForm({ ...form, badge })} />
-          <Field label="原價" value={form.origPrice} onChange={(origPrice) => setForm({ ...form, origPrice })} />
+          <Field label="原價（HK$）" value={form.origPrice} onChange={(origPrice) => setForm({ ...form, origPrice })} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="截單日" value={form.cutoff} onChange={(cutoff) => setForm({ ...form, cutoff })} />
@@ -113,7 +113,7 @@ export function ProductEditor({ product }: { product: Product }) {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-sm">階梯價</p>
+            <p className="text-sm">階梯價（HK$）</p>
             <button
               type="button"
               className="text-xs text-sage-ink"

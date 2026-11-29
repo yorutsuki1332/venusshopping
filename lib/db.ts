@@ -55,7 +55,7 @@ function seed(): Database {
       tags: ["#漢南洞設計師", "#莫蘭迪奶茶色", "#小眾香氛蠟燭"],
       campaignEndsAt: ends,
       giftThreshold: 2000,
-      giftLabel: "滿 NT$ 2,000 贈首爾品牌帆布袋",
+      giftLabel: "滿 HK$ 2,000 贈首爾品牌帆布袋",
       fpsId: "",
       fpsName: "",
       whatsappMessageIds: [],
@@ -186,6 +186,28 @@ function databaseUrl() {
 
 export function shopStoreKind() {
   return databaseUrl() ? "postgres" : "file";
+}
+
+export async function saveImageBytes(buffer: Buffer, mime: string) {
+  const id = `${Date.now()}-${randomBytes(4).toString("hex")}`;
+  const db = sql();
+  await db`
+    create table if not exists shop_files (
+      id text primary key,
+      mime text not null,
+      bytes bytea not null
+    )
+  `;
+  await db`insert into shop_files (id, mime, bytes) values (${id}, ${mime}, ${buffer})`;
+  return `/api/media/${id}`;
+}
+
+export async function readImageBytes(id: string) {
+  if (!databaseUrl()) return null;
+  const [row] = await sql()<{ mime: string; bytes: Uint8Array }[]>`
+    select mime, bytes from shop_files where id = ${id}
+  `;
+  return row ?? null;
 }
 
 function normalize(db: Database): Database {

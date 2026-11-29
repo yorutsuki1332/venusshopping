@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Product } from "@/lib/types";
-import { ntd, tierFor } from "@/lib/pricing";
+import { hkd, tierFor } from "@/lib/pricing";
 import { useCart } from "./CartProvider";
 
 export function JoinPanel({ product, onDone }: { product: Product; onDone?: () => void }) {
@@ -67,7 +67,7 @@ export function JoinPanel({ product, onDone }: { product: Product; onDone?: () =
                 }`}
               >
                 <div className="text-micro">{item.label}</div>
-                <div className="mt-0.5 text-sm font-bold">{ntd(item.price)}</div>
+                <div className="mt-0.5 text-sm font-bold">{hkd(item.price)}</div>
               </div>
             );
           })}
@@ -90,9 +90,9 @@ export function JoinPanel({ product, onDone }: { product: Product; onDone?: () =
       <div className="flex items-end justify-between border-t border-seam pt-4">
         <div>
           {product.origPrice > unit ? (
-            <p className="text-xs text-dust line-through">原價總計 {ntd(product.origPrice * qty)}</p>
+            <p className="text-xs text-dust line-through">原價總計 {hkd(product.origPrice * qty)}</p>
           ) : null}
-          <p className="text-2xl font-bold text-bark">{ntd(total)}</p>
+          <p className="text-2xl font-bold text-bark">{hkd(total)}</p>
         </div>
         <button
           type="button"

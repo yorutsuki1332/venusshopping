@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ntd } from "@/lib/pricing";
+import { hkd } from "@/lib/pricing";
 import { useCart } from "@/components/shop/CartProvider";
 
 export default function CheckoutPage() {
@@ -85,13 +85,13 @@ export default function CheckoutPage() {
               <li key={line.key} className="text-sm">
                 <p className="font-semibold">{line.title}</p>
                 <p className="text-xs text-mist">
-                  {line.spec} × {line.qty} ・ {ntd(line.unitPrice * line.qty)}
+                  {line.spec} × {line.qty} ・ {hkd(line.unitPrice * line.qty)}
                 </p>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-5 text-xl font-bold">{ntd(total)}</p>
+        <p className="mt-5 text-xl font-bold">{hkd(total)}</p>
       </aside>
     </main>
   );

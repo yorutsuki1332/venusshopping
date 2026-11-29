@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseWhatsAppCatalog } from "@/lib/parser";
-import { ntd } from "@/lib/pricing";
+import { hkd } from "@/lib/pricing";
 
 const SAMPLE = `紐西蘭 Ecostore 超敏感配方洗衣液 1L
 
@@ -113,9 +113,9 @@ export function InboxForm() {
             <p className="text-caption font-semibold tracking-wider text-sage">{draft.brand}</p>
             <h3 className="mt-1 font-bold text-ink">{draft.title}</h3>
             <p className="mt-1 text-xs leading-relaxed text-mist">{draft.subtitle}</p>
-            <p className="mt-2 text-sm font-bold">{draft.tiers[0] ? ntd(draft.tiers[0].price) : "尚未讀到價格"}</p>
+            <p className="mt-2 text-sm font-bold">{draft.tiers[0] ? hkd(draft.tiers[0].price) : "尚未讀到價格"}</p>
             <p className="mt-1 text-caption text-pebble">
-              {draft.tiers.map((tier) => `${tier.label} ${tier.price}`).join(" · ") || "無階梯價"}
+              {draft.tiers.map((tier) => `${tier.label} ${hkd(tier.price)}`).join(" · ") || "無階梯價"}
             </p>
             <p className="mt-1 text-caption text-pebble">規格：{draft.specs.join("、")}</p>
             <p className="mt-1 text-caption text-sage-ink">

@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
-import { uploadDir } from "./db";
+import { saveImageBytes, shopStoreKind, uploadDir } from "./db";
 
 const TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -30,7 +30,14 @@ function sniff(buffer: Buffer) {
   return null;
 }
 
-export function saveImageBuffer(buffer: Buffer) {
+async function writeImage(buffer: Buffer, mime: string) {
+  if (shopStoreKind() === "postgres") return saveImageBytes(buffer, mime);
+  const name = `${Date.now()}-${randomBytes(4).toString("hex")}.${TYPES[mime]}`;
+  fs.writeFileSync(path.join(uploadDir(), name), buffer);
+  return `/uploads/${name}`;
+}
+
+export async function saveImageBuffer(buffer: Buffer) {
   if (buffer.length > 4 * 1024 * 1024) {
     throw new Error("單張圖片請小於 4MB");
   }
@@ -38,9 +45,7 @@ export function saveImageBuffer(buffer: Buffer) {
   if (!mime || !TYPES[mime]) {
     throw new Error("只接受 JPG、PNG、WEBP 或 GIF");
   }
-  const name = `${Date.now()}-${randomBytes(4).toString("hex")}.${TYPES[mime]}`;
-  fs.writeFileSync(path.join(uploadDir(), name), buffer);
-  return `/uploads/${name}`;
+  return writeImage(buffer, mime);
 }
 
 export async function saveImageFile(file: File) {
@@ -55,9 +60,7 @@ export async function saveImageFile(file: File) {
   }
   if (!sniffed) {
     if (!claimed || !TYPES[claimed]) throw new Error("只接受 JPG、PNG、WEBP 或 GIF");
-    const name = `${Date.now()}-${randomBytes(4).toString("hex")}.${TYPES[claimed]}`;
-    fs.writeFileSync(path.join(uploadDir(), name), buffer);
-    return `/uploads/${name}`;
+    return writeImage(buffer, claimed);
   }
   return saveImageBuffer(buffer);
 }
