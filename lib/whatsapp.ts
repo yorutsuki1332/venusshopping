@@ -98,33 +98,23 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
           (product) =>
             product.status === "pending" &&
             product.source.sender === sender &&
+            product.images.length === 0 &&
             Date.now() - Date.parse(product.updatedAt) < 30 * 60 * 1000,
         );
-        if (image) {
-          waitingImages(db).push({
-            sender,
-            url: image,
-            at: receivedAt,
-            placedOn: latest ? latest.id : "",
-          });
-          if (latest) {
-            latest.images.push(image);
-            latest.updatedAt = receivedAt;
-          }
+        if (image && latest) {
+          latest.images.push(image);
+          latest.updatedAt = receivedAt;
+          waitingImages(db).push({ sender, url: image, at: receivedAt, placedOn: latest.id });
+        } else if (image) {
+          waitingImages(db).push({ sender, url: image, at: receivedAt, placedOn: "" });
         }
         if (messageId) db.settings.whatsappMessageIds = remember(seen, messageId);
         return image ? 1 : 0;
       }
 
-      const held = waitingImages(db).filter((item) => item.sender === sender);
-      const take = held.filter((item) => !item.placedOn || Date.now() - Date.parse(item.at) < 15 * 60 * 1000);
-      db.settings.whatsappPendingImages = waitingImages(db).filter((item) => !take.includes(item));
-      for (const item of take) {
-        const host = db.products.find((product) => product.id === item.placedOn);
-        if (!host) continue;
-        host.images = host.images.filter((url) => url !== item.url);
-      }
-      const urls = [...(image ? [image] : []), ...take.map((item) => item.url)];
+      const held = waitingImages(db).filter((item) => item.sender === sender && !item.placedOn);
+      db.settings.whatsappPendingImages = waitingImages(db).filter((item) => !held.includes(item));
+      const urls = [...new Set([...(image ? [image] : []), ...held.map((item) => item.url)])];
       const drafts = parseWhatsAppCatalog(text);
       const { buckets } = assignImages(drafts.length, urls);
       const createdProducts: Product[] = drafts.map((draft, index) => ({
