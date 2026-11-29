@@ -21,12 +21,10 @@ type WaMessage = {
 type WaPayload = {
   entry?: {
     changes?: {
-      value?: { metadata?: { phone_number_id?: string }; messages?: WaMessage[] };
+      value?: { messages?: WaMessage[] };
     }[];
   }[];
 };
-
-type Inbound = { message: WaMessage; phoneNumberId: string };
 
 export function signaturesMatch(rawBody: string, header: string | null, secret: string) {
   if (!header?.startsWith("sha256=")) return false;
@@ -37,11 +35,10 @@ export function signaturesMatch(rawBody: string, header: string | null, secret: 
 }
 
 function messagesOf(payload: WaPayload) {
-  const messages: Inbound[] = [];
+  const messages: WaMessage[] = [];
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
-      const phoneNumberId = change.value?.metadata?.phone_number_id?.trim() ?? "";
-      for (const message of change.value?.messages ?? []) messages.push({ message, phoneNumberId });
+      for (const message of change.value?.messages ?? []) messages.push(message);
     }
   }
   return messages;
@@ -49,19 +46,23 @@ function messagesOf(payload: WaPayload) {
 
 function graphFailure(status: number, raw: string) {
   let code = "";
+  let subcode = "";
   let message = "";
   try {
-    const parsed = JSON.parse(raw) as { error?: { code?: number; message?: string } };
+    const parsed = JSON.parse(raw) as { error?: { code?: number; error_subcode?: number; message?: string } };
     code = parsed.error?.code ? String(parsed.error.code) : "";
+    subcode = parsed.error?.error_subcode ? String(parsed.error.error_subcode) : "";
     message = parsed.error?.message ?? "";
   } catch {
     message = raw.replace(/\s+/g, " ").trim();
   }
-  if (code === "190" || /access token|session has expired|OAuthException/i.test(message)) {
-    return "WHATSAPP_TOKEN 已過期";
+  if (code === "190" || /access token|session has expired/i.test(message)) return "WHATSAPP_TOKEN 已過期";
+  if (code === "100" && (subcode === "33" || /does not exist|missing permissions/i.test(message))) {
+    return "權杖讀不到這張圖，請把 WhatsApp 帳號指派給系統使用者";
   }
-  const brief = message.replace(/\s+/g, " ").trim().slice(0, 40);
-  return `圖片下載失敗 ${code || status}${brief ? ` ${brief}` : ""}`;
+  const brief = message.replace(/\(#\d+\)\s*/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  const label = `${code || status}${subcode ? `/${subcode}` : ""}`;
+  return `圖片下載失敗 ${label}${brief ? ` ${brief}` : ""}`;
 }
 
 function requestOnce(target: URL, token: string) {
@@ -113,16 +114,15 @@ function isImageBuffer(buffer: Buffer) {
   return buffer.length > 32 && buffer[0] !== 0x7b && buffer[0] !== 0x3c;
 }
 
-async function downloadImage(mediaId: string, token: string, phoneNumberId: string) {
-  const metaUrl = new URL(`${GRAPH}/${mediaId}`);
-  if (phoneNumberId) metaUrl.searchParams.set("phone_number_id", phoneNumberId);
-  const meta = await readHttps(metaUrl.toString(), token);
-  if (meta.status < 200 || meta.status >= 300) {
-    throw new Error(`${graphFailure(meta.status, meta.body.subarray(0, 500).toString("utf8"))}（查詢）`);
-  }
+async function downloadImage(mediaId: string, token: string) {
+  const meta = await fetch(`${GRAPH}/${mediaId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const metaText = await meta.text();
+  if (!meta.ok) throw new Error(`${graphFailure(meta.status, metaText)}（查詢）`);
   let body: { url?: string };
   try {
-    body = JSON.parse(meta.body.toString("utf8")) as { url?: string };
+    body = JSON.parse(metaText) as { url?: string };
   } catch {
     throw new Error("圖片下載失敗 查詢回應不是 JSON");
   }
@@ -194,10 +194,9 @@ function bindOneToOne(
 }
 
 export async function ingestWhatsAppPayload(payload: WaPayload) {
-  const token = process.env.WHATSAPP_TOKEN ?? "";
+  const token = (process.env.WHATSAPP_TOKEN ?? "").trim().replace(/^Bearer\s+/i, "");
   let created = 0;
-  for (const inbound of messagesOf(payload)) {
-    const message = inbound.message;
+  for (const message of messagesOf(payload)) {
     const messageId = message.id?.trim() ?? "";
     const sender = message.from?.trim() || "WhatsApp";
     const text = (message.type === "image" ? message.image?.caption : message.text?.body)?.trim() ?? "";
@@ -209,7 +208,7 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
     if (mediaId && !token) imageError = "尚未設定 WHATSAPP_TOKEN";
     if (mediaId && token) {
       try {
-        image = (await downloadImage(mediaId, token, inbound.phoneNumberId)) ?? "";
+        image = (await downloadImage(mediaId, token)) ?? "";
         if (!image) imageError = "圖片下載失敗";
       } catch (error) {
         imageError = error instanceof Error ? error.message : "圖片下載失敗";
