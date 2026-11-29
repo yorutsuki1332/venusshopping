@@ -30,6 +30,19 @@ function sniff(buffer: Buffer) {
   return null;
 }
 
+export function saveImageBuffer(buffer: Buffer) {
+  if (buffer.length > 4 * 1024 * 1024) {
+    throw new Error("單張圖片請小於 4MB");
+  }
+  const mime = sniff(buffer);
+  if (!mime || !TYPES[mime]) {
+    throw new Error("只接受 JPG、PNG、WEBP 或 GIF");
+  }
+  const name = `${Date.now()}-${randomBytes(4).toString("hex")}.${TYPES[mime]}`;
+  fs.writeFileSync(path.join(uploadDir(), name), buffer);
+  return `/uploads/${name}`;
+}
+
 export async function saveImageFile(file: File) {
   if (file.size > 4 * 1024 * 1024) {
     throw new Error("單張圖片請小於 4MB");
@@ -37,16 +50,16 @@ export async function saveImageFile(file: File) {
   const buffer = Buffer.from(await file.arrayBuffer());
   const sniffed = sniff(buffer);
   const claimed = TYPES[file.type] ? file.type : null;
-  const mime = sniffed ?? claimed;
-  if (!mime || !TYPES[mime]) {
-    throw new Error("只接受 JPG、PNG、WEBP 或 GIF");
-  }
   if (sniffed && claimed && sniffed !== claimed) {
     throw new Error("圖片格式與檔案內容不符");
   }
-  const name = `${Date.now()}-${randomBytes(4).toString("hex")}.${TYPES[mime]}`;
-  fs.writeFileSync(path.join(uploadDir(), name), buffer);
-  return `/uploads/${name}`;
+  if (!sniffed) {
+    if (!claimed || !TYPES[claimed]) throw new Error("只接受 JPG、PNG、WEBP 或 GIF");
+    const name = `${Date.now()}-${randomBytes(4).toString("hex")}.${TYPES[claimed]}`;
+    fs.writeFileSync(path.join(uploadDir(), name), buffer);
+    return `/uploads/${name}`;
+  }
+  return saveImageBuffer(buffer);
 }
 
 export async function saveImageFiles(files: File[]) {

@@ -73,6 +73,7 @@ export type ShopSettings = {
   giftLabel: string;
   fpsId: string;
   fpsName: string;
+  whatsappMessageIds: string[];
 };
 
 export type Database = {

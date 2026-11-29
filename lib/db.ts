@@ -57,6 +57,7 @@ function seed(): Database {
       giftLabel: "滿 NT$ 2,000 贈首爾品牌帆布袋",
       fpsId: "",
       fpsName: "",
+      whatsappMessageIds: [],
     },
     products: [
       published({
@@ -176,6 +177,7 @@ export function readDb(): Database {
   const db = JSON.parse(fs.readFileSync(dbFile, "utf8")) as Database;
   db.settings.fpsId ??= "";
   db.settings.fpsName ??= "";
+  db.settings.whatsappMessageIds ??= [];
   for (const product of db.products) {
     product.description ??= "";
     product.cutoff ??= "";
