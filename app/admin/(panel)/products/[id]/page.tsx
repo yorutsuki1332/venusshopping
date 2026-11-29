@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const product = readDb().products.find((item) => item.id === id);
+  const product = (await readDb()).products.find((item) => item.id === id);
   if (!product) notFound();
 
   return (

@@ -12,7 +12,7 @@ export default async function ProductsPage({
 }) {
   const { status } = await searchParams;
   const filter = status === "published" || status === "all" ? status : "pending";
-  const products = readDb().products.filter((product) => (filter === "all" ? true : product.status === filter));
+  const products = (await readDb()).products.filter((product) => (filter === "all" ? true : product.status === filter));
 
   return (
     <main className="space-y-5">

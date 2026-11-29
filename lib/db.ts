@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
+import postgres from "postgres";
 import type { Database, Product } from "./types";
 
 const runtimeRoot = process.env.VERCEL ? path.join("/tmp", "atelier") : process.cwd();
@@ -172,9 +173,11 @@ function save(db: Database) {
   }
 }
 
-export function readDb(): Database {
-  ensure();
-  const db = JSON.parse(fs.readFileSync(dbFile, "utf8")) as Database;
+function databaseUrl() {
+  return process.env.POSTGRES_URL || process.env.DATABASE_URL || "";
+}
+
+function normalize(db: Database): Database {
   db.settings.fpsId ??= "";
   db.settings.fpsName ??= "";
   db.settings.whatsappMessageIds ??= [];
@@ -191,6 +194,45 @@ export function readDb(): Database {
     order.paidAt ??= null;
   }
   return db;
+}
+
+function readFileDb(): Database {
+  ensure();
+  return normalize(JSON.parse(fs.readFileSync(dbFile, "utf8")) as Database);
+}
+
+let sqlClient: postgres.Sql | null = null;
+
+function sql() {
+  const url = databaseUrl();
+  sqlClient ??= postgres(url, { ssl: "require", max: 1, prepare: false });
+  return sqlClient;
+}
+
+async function ensureRemote() {
+  const db = sql();
+  await db`
+    create table if not exists shop_state (
+      id integer primary key,
+      body jsonb not null
+    )
+  `;
+  await db`
+    insert into shop_state (id, body)
+    values (1, ${db.json(seed())})
+    on conflict (id) do nothing
+  `;
+}
+
+async function readRemote(): Promise<Database> {
+  await ensureRemote();
+  const [row] = await sql()<{ body: Database }[]>`select body from shop_state where id = 1`;
+  return normalize(row.body);
+}
+
+export async function readDb(): Promise<Database> {
+  if (databaseUrl()) return readRemote();
+  return readFileDb();
 }
 
 const lockFile = `${dbFile}.lock`;
@@ -227,10 +269,22 @@ function withLock<T>(fn: () => T): T {
   }
 }
 
+async function withRemote<T>(mutator: (db: Database) => T): Promise<T> {
+  await ensureRemote();
+  return sql().begin(async (tx) => {
+    const [row] = await tx<{ body: Database }[]>`select body from shop_state where id = 1 for update`;
+    const db = normalize(row.body);
+    const result = mutator(db);
+    await tx`update shop_state set body = ${tx.json(db)} where id = 1`;
+    return result;
+  });
+}
+
 export function withDb<T>(mutator: (db: Database) => T): Promise<T> {
+  if (databaseUrl()) return withRemote(mutator);
   return Promise.resolve().then(() =>
     withLock(() => {
-      const db = readDb();
+      const db = readFileDb();
       const result = mutator(db);
       save(db);
       return result;

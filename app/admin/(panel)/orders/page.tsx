@@ -11,8 +11,8 @@ const statusLabel: Record<PaymentStatus, string> = {
 
 export const dynamic = "force-dynamic";
 
-export default function OrdersPage() {
-  const orders = readDb().orders;
+export default async function OrdersPage() {
+  const orders = (await readDb()).orders;
 
   return (
     <main className="space-y-4">

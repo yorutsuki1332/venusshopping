@@ -4,8 +4,8 @@ import { formatTaipei } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminHomePage() {
-  const db = readDb();
+export default async function AdminHomePage() {
+  const db = await readDb();
   const pending = db.products.filter((product) => product.status === "pending");
   const published = db.products.filter((product) => product.status === "published");
 

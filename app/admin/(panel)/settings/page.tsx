@@ -3,8 +3,8 @@ import { readDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default function SettingsPage() {
-  const { settings } = readDb();
+export default async function SettingsPage() {
+  const { settings } = await readDb();
   return (
     <main className="space-y-4">
       <h1 className="font-serif-tc text-3xl font-bold text-ink">轉數快</h1>

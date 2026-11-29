@@ -3,8 +3,8 @@ import { readDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default function ShopLayout({ children }: { children: React.ReactNode }) {
-  const { settings } = readDb();
+export default async function ShopLayout({ children }: { children: React.ReactNode }) {
+  const { settings } = await readDb();
   return (
     <div className="min-h-screen bg-cream text-bark">
       <ShopChrome
