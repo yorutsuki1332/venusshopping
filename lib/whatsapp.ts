@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import https from "https";
 import { revalidatePath } from "next/cache";
 import { assignImages } from "./assign-images";
 import { newId, withDb } from "./db";
@@ -63,32 +64,74 @@ function graphFailure(status: number, raw: string) {
   return `圖片下載失敗 ${code || status}${brief ? ` ${brief}` : ""}`;
 }
 
-const MEDIA_HEADERS = { "User-Agent": "curl/7.64.1" };
-
-async function downloadBytes(url: string, token: string) {
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${token}`, ...MEDIA_HEADERS },
+function requestOnce(target: URL, token: string) {
+  return new Promise<{ status: number; location: string; body: Buffer }>((resolve, reject) => {
+    const req = https.request(
+      {
+        protocol: target.protocol,
+        hostname: target.hostname,
+        path: `${target.pathname}${target.search}`,
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "User-Agent": "curl/7.64.1",
+          Accept: "*/*",
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () => {
+          resolve({
+            status: res.statusCode ?? 0,
+            location: typeof res.headers.location === "string" ? res.headers.location : "",
+            body: Buffer.concat(chunks),
+          });
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end();
   });
-  const buffer = Buffer.from(await response.arrayBuffer());
-  const type = response.headers.get("content-type") ?? "";
-  const looksLikeFile = buffer.length > 32 && buffer[0] !== 0x7b && buffer[0] !== 0x3c;
-  if (!response.ok || !looksLikeFile || type.includes("json") || type.includes("html")) {
-    throw new Error(graphFailure(response.status, buffer.subarray(0, 500).toString("utf8")));
+}
+
+async function readHttps(url: string, token: string) {
+  let current = new URL(url);
+  for (let hop = 0; hop < 5; hop += 1) {
+    const response = await requestOnce(current, token);
+    if (response.status >= 300 && response.status < 400 && response.location) {
+      current = new URL(response.location, current);
+      if (current.protocol !== "https:") throw new Error(`圖片下載失敗 ${response.status}`);
+      continue;
+    }
+    return response;
   }
-  return buffer;
+  throw new Error("圖片下載失敗 轉址過多");
+}
+
+function isImageBuffer(buffer: Buffer) {
+  return buffer.length > 32 && buffer[0] !== 0x7b && buffer[0] !== 0x3c;
 }
 
 async function downloadImage(mediaId: string, token: string, phoneNumberId: string) {
   const metaUrl = new URL(`${GRAPH}/${mediaId}`);
   if (phoneNumberId) metaUrl.searchParams.set("phone_number_id", phoneNumberId);
-  const meta = await fetch(metaUrl, {
-    headers: { Authorization: `Bearer ${token}`, ...MEDIA_HEADERS },
-  });
-  if (!meta.ok) throw new Error(graphFailure(meta.status, await meta.text()));
-  const body = (await meta.json()) as { url?: string };
+  const meta = await readHttps(metaUrl.toString(), token);
+  if (meta.status < 200 || meta.status >= 300) {
+    throw new Error(`${graphFailure(meta.status, meta.body.subarray(0, 500).toString("utf8"))}（查詢）`);
+  }
+  let body: { url?: string };
+  try {
+    body = JSON.parse(meta.body.toString("utf8")) as { url?: string };
+  } catch {
+    throw new Error("圖片下載失敗 查詢回應不是 JSON");
+  }
   if (!body.url) throw new Error("圖片下載失敗 沒有網址");
-  const buffer = await downloadBytes(body.url, token);
-  return saveImageBuffer(buffer);
+  const file = await readHttps(body.url, token);
+  if (file.status < 200 || file.status >= 300 || !isImageBuffer(file.body)) {
+    throw new Error(`${graphFailure(file.status, file.body.subarray(0, 500).toString("utf8"))}（檔案）`);
+  }
+  return saveImageBuffer(file.body);
 }
 
 function remember(ids: string[], messageId: string) {
