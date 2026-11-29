@@ -48,7 +48,7 @@ export default async function ProductsPage({
               title: product.title,
               status: product.status,
               image: product.images[0] ?? "",
-              detail: `${product.status === "published" ? "已上架" : "待上架"}${product.images.length === 0 ? " ・ 缺圖" : ""} ・ ${price ? hkd(price) : "未定價"} ・ ${formatTaipei(product.updatedAt)}`,
+              detail: `${product.status === "published" ? "已上架" : "待上架"}${product.images.length === 0 ? " ・ 缺圖" : ""}${product.source.imageNote ? ` ・ ${product.source.imageNote}` : ""} ・ ${price ? hkd(price) : "未定價"} ・ ${formatTaipei(product.updatedAt)}`,
             };
           })}
         />

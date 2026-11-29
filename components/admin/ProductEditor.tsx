@@ -242,7 +242,12 @@ export function ProductEditor({ product }: { product: Product }) {
             </button>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            {images.length === 0 ? <p className="col-span-2 text-xs text-pebble">還沒有圖片，正式上架前需要至少一張。</p> : null}
+            {images.length === 0 ? (
+              <p className="col-span-2 text-xs text-pebble">
+                還沒有圖片，正式上架前需要至少一張。
+                {product.source.imageNote ? ` ${product.source.imageNote}。` : ""}
+              </p>
+            ) : null}
             {images.map((src) => {
               const picked = pickedImages.includes(src);
               return (

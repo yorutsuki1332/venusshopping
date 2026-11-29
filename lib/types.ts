@@ -11,6 +11,7 @@ export type ProductSource = {
   sender: string;
   text: string;
   receivedAt: string;
+  imageNote?: string;
 };
 
 export type Product = {
@@ -75,6 +76,7 @@ export type ShopSettings = {
   fpsName: string;
   whatsappMessageIds: string[];
   whatsappPendingImages: { sender: string; url: string; at: string; placedOn: string }[];
+  whatsappImageNote?: string;
 };
 
 export type Database = {
