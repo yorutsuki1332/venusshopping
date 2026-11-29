@@ -174,7 +174,18 @@ function save(db: Database) {
 }
 
 function databaseUrl() {
-  return process.env.POSTGRES_URL || process.env.DATABASE_URL || "";
+  return (
+    process.env.POSTGRES_URL ||
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.STORAGE_POSTGRES_URL ||
+    process.env.STORAGE_DATABASE_URL ||
+    ""
+  );
+}
+
+export function shopStoreKind() {
+  return databaseUrl() ? "postgres" : "file";
 }
 
 function normalize(db: Database): Database {

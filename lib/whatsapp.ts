@@ -136,5 +136,5 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
     revalidatePath("/admin");
     revalidatePath("/admin/products");
   }
-  return created;
+  return { created, messages: messagesOf(payload).length };
 }

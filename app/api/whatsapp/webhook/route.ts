@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { shopStoreKind } from "@/lib/db";
 import { ingestWhatsAppPayload, signaturesMatch } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "簽名不符" }, { status: 401 });
   }
   const payload = JSON.parse(raw) as Parameters<typeof ingestWhatsAppPayload>[0];
-  await ingestWhatsAppPayload(payload);
-  return NextResponse.json({ ok: true });
+  const store = shopStoreKind();
+  if (process.env.VERCEL && store === "file") {
+    console.log(JSON.stringify({ store, error: "missing POSTGRES_URL" }));
+    return NextResponse.json({ error: "尚未設定 POSTGRES_URL" }, { status: 503 });
+  }
+  const result = await ingestWhatsAppPayload(payload);
+  console.log(JSON.stringify({ store, ...result }));
+  return NextResponse.json({ ok: true, ...result });
 }
