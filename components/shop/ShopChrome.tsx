@@ -2,20 +2,17 @@
 
 import Link from "next/link";
 import { hkd } from "@/lib/pricing";
-import { Countdown } from "./Countdown";
 import { useCart } from "./CartProvider";
 
 export function ShopChrome({
   brand,
   brandEnglish,
-  endsAt,
   giftThreshold,
   giftLabel,
   children,
 }: {
   brand: string;
   brandEnglish: string;
-  endsAt: string;
   giftThreshold: number;
   giftLabel: string;
   children: React.ReactNode;
@@ -39,24 +36,16 @@ export function ShopChrome({
               <span className="truncate text-caption tracking-[0.12em] text-rose">{brandEnglish}</span>
             </span>
           </Link>
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-2 rounded-full bg-sand px-3.5 py-1.5 text-xs font-medium text-soil sm:flex">
-              <span className="h-2 w-2 rounded-full bg-sage" />
-              <span>
-                首爾連線倒數 <Countdown endsAt={endsAt} />
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={openDrawer}
-              className="relative rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-white"
-            >
-              跟團清單
-              <span className="ml-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose px-1 text-micro">
-                {count}
-              </span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={openDrawer}
+            className="relative rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-white"
+          >
+            跟團清單
+            <span className="ml-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose px-1 text-micro">
+              {count}
+            </span>
+          </button>
         </div>
       </header>
       {children}

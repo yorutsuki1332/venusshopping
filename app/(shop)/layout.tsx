@@ -10,7 +10,6 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <ShopChrome
         brand={settings.brand}
         brandEnglish={settings.brandEnglish}
-        endsAt={settings.campaignEndsAt}
         giftThreshold={settings.giftThreshold}
         giftLabel={settings.giftLabel}
       >
