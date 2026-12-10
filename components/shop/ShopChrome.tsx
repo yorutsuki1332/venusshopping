@@ -36,16 +36,24 @@ export function ShopChrome({
               <span className="truncate text-caption tracking-[0.12em] text-rose">{brandEnglish}</span>
             </span>
           </Link>
-          <button
-            type="button"
-            onClick={openDrawer}
-            className="relative rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-white"
-          >
-            跟團清單
-            <span className="ml-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose px-1 text-micro">
-              {count}
-            </span>
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/account"
+              className="rounded-full bg-sage px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sage-deep"
+            >
+              會員中心
+            </Link>
+            <button
+              type="button"
+              onClick={openDrawer}
+              className="relative rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-white"
+            >
+              跟團清單
+              <span className="ml-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose px-1 text-micro">
+                {count}
+              </span>
+            </button>
+          </div>
         </div>
       </header>
       {children}

@@ -40,9 +40,20 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           fpsName={db.settings.fpsName}
           paymentStatus={order.paymentStatus}
         />
-        <Link href="/" className="mt-6 inline-block text-sm text-sage-ink underline">
-          回到選物團
-        </Link>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm text-sage-ink">
+          <Link href="/" className="underline">
+            回到選物團
+          </Link>
+          {order.memberId ? (
+            <Link href="/account" className="underline">
+              查看會員訂單
+            </Link>
+          ) : (
+            <Link href="/account/login?next=/account" className="underline">
+              登入會員查看紀錄
+            </Link>
+          )}
+        </div>
       </div>
     </main>
   );

@@ -1,10 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { hkd } from "@/lib/pricing";
 import { useCart } from "@/components/shop/CartProvider";
+
+type MemberMe = {
+  id: string;
+  phone: string;
+  name: string;
+  contact: string;
+} | null;
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -15,6 +22,31 @@ export default function CheckoutPage() {
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [member, setMember] = useState<MemberMe>(null);
+  const [memberReady, setMemberReady] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/member/me")
+      .then((response) => response.json())
+      .then((data: { member?: MemberMe }) => {
+        if (!alive) return;
+        const current = data.member ?? null;
+        setMember(current);
+        if (current) {
+          setName(current.name);
+          setPhone(current.phone);
+          setContact(current.contact || "");
+        }
+        setMemberReady(true);
+      })
+      .catch(() => {
+        if (alive) setMemberReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -48,6 +80,24 @@ export default function CheckoutPage() {
         <p className="text-xs leading-relaxed text-stone">
           付款只收轉數快 FPS。送出後會看到收款識別碼、金額和訂單編號，請用這組資料轉帳。
         </p>
+        {memberReady ? (
+          member ? (
+            <p className="rounded-2xl bg-sand px-3 py-2 text-xs text-soil">
+              已登入 {member.name}，這筆單會寫入會員訂單紀錄。
+              <Link href="/account" className="ml-1 underline">
+                查看帳號
+              </Link>
+            </p>
+          ) : (
+            <p className="rounded-2xl bg-sand px-3 py-2 text-xs text-soil">
+              訪客也可下單。
+              <Link href="/account/login?next=/checkout" className="ml-1 underline">
+                假登入後再送出
+              </Link>
+              ，訂單會進會員中心。
+            </p>
+          )
+        ) : null}
         <label className="block text-sm">
           姓名
           <input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" required />

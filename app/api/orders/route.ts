@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { newId, withDb } from "@/lib/db";
+import { MEMBER_COOKIE, memberIdFromToken } from "@/lib/member-session";
 import { tierFor } from "@/lib/pricing";
 import type { Order, OrderItem } from "@/lib/types";
 
@@ -30,7 +32,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "跟團清單是空的" }, { status: 400 });
   }
 
+  const jar = await cookies();
+  const memberId = memberIdFromToken(jar.get(MEMBER_COOKIE)?.value);
+
   const result = await withDb((db) => {
+    const member = memberId ? db.members.find((item) => item.id === memberId) : null;
+    const boundMemberId = member?.id ?? null;
+
     const resolved: { product: (typeof db.products)[number]; spec: string; qty: number; unitPrice: number }[] = [];
     for (const row of incoming) {
       const qty = Math.max(1, Math.min(99, Math.round(Number(row.qty) || 0)));
@@ -58,8 +66,15 @@ export async function POST(request: Request) {
       };
     });
 
+    if (member) {
+      member.name = name;
+      member.phone = phone;
+      if (contact) member.contact = contact;
+    }
+
     const order: Order = {
       id: newId("o"),
+      memberId: boundMemberId,
       name,
       phone,
       contact,
@@ -81,6 +96,7 @@ export async function POST(request: Request) {
   }
 
   revalidatePath("/");
+  revalidatePath("/account");
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath(`/order/${result.order.id}`);

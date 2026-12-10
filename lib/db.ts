@@ -154,6 +154,7 @@ function seed(): Database {
       },
     ],
     orders: [],
+    members: [],
   };
 }
 
@@ -238,7 +239,9 @@ function normalize(db: Database): Database {
     product.arrival ??= "";
     product.unit ??= "";
   }
+  db.members ??= [];
   for (const order of db.orders) {
+    order.memberId ??= null;
     order.paymentMethod = "fps";
     order.paymentStatus ??= "unpaid";
     order.reportedAt ??= null;

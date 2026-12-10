@@ -50,6 +50,7 @@ export type OrderItem = {
 
 export type Order = {
   id: string;
+  memberId: string | null;
   name: string;
   phone: string;
   contact: string;
@@ -61,6 +62,15 @@ export type Order = {
   reportedAt: string | null;
   paidAt: string | null;
   createdAt: string;
+};
+
+export type Member = {
+  id: string;
+  phone: string;
+  name: string;
+  contact: string;
+  createdAt: string;
+  lastLoginAt: string;
 };
 
 export type ShopSettings = {
@@ -84,6 +94,7 @@ export type Database = {
   settings: ShopSettings;
   products: Product[];
   orders: Order[];
+  members: Member[];
 };
 
 export type ParsedDraft = {

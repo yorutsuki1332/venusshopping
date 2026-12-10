@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Lookbook } from "@/components/shop/Lookbook";
 import { readDb } from "@/lib/db";
 
@@ -25,6 +26,20 @@ export default async function HomePage() {
               {db.settings.heroTitle}
             </h1>
             <p className="text-sm leading-relaxed text-mist">{db.settings.heroSubtitle}</p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                href="/account/login"
+                className="rounded-2xl bg-sage px-4 py-2.5 text-xs font-semibold text-white hover:bg-sage-deep"
+              >
+                會員假登入／訂單紀錄
+              </Link>
+              <Link
+                href="#lookbook"
+                className="rounded-2xl border border-hem bg-white px-4 py-2.5 text-xs font-semibold text-cocoa"
+              >
+                看本期選品
+              </Link>
+            </div>
             <div className="flex flex-wrap gap-2 pt-1">
               {db.settings.tags.map((tag) => (
                 <span key={tag} className="rounded-full bg-white/80 px-3 py-1 text-xs text-clay">
