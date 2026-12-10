@@ -12,9 +12,15 @@ export default async function HomePage() {
       <section className="mx-auto max-w-5xl px-5 pt-7 pb-4">
         <div className="grid items-center gap-8 rounded-hero bg-sand p-6 shadow-card sm:p-9 md:grid-cols-12">
           <div className="space-y-4 md:col-span-6">
-            <span className="inline-block rounded-full bg-sage/20 px-3.5 py-1 text-xs font-semibold text-sage-ink">
-              ✿ SEOUL CURATION ・ 閨蜜湊單 75 折
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.jpg"
+              alt={`${db.settings.brand} ・ ${db.settings.brandEnglish}`}
+              className="h-24 w-auto object-contain sm:h-28"
+            />
+            <p className="text-caption font-semibold tracking-[0.16em] text-rose uppercase">
+              {db.settings.brandEnglish}
+            </p>
             <h1 className="font-serif-tc text-2xl leading-snug font-bold text-ink sm:text-3xl">
               {db.settings.heroTitle}
             </h1>
@@ -32,7 +38,7 @@ export default async function HomePage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={db.settings.heroImage}
-                alt="韓系穿搭選物"
+                alt="女神又shopping 選物"
                 className="h-64 w-full rounded-photo object-cover sm:h-72"
               />
             </div>

@@ -46,16 +46,17 @@ function seed(): Database {
 
   return {
     settings: {
-      brand: "ATELIER SEOUL ・ 每日溫柔提案",
-      heroTitle: "Effortless Chic — 韓國設計師秋日穿搭與香氛選物團",
+      brand: "女神又shopping",
+      brandEnglish: "Venus shopping",
+      heroTitle: "Venus shopping — 溫柔選物，跟團更懂你",
       heroSubtitle:
-        "主理人親赴首爾漢南洞工作室洽談，獨家開團 78 折起，把韓劇女主角的鬆弛感穿在身上。",
+        "女神又shopping 精選日常好物與質感單品，店家確認 WhatsApp 商品後才正式上架，跟團付款只收轉數快。",
       heroImage:
         "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
-      tags: ["#漢南洞設計師", "#莫蘭迪奶茶色", "#小眾香氛蠟燭"],
+      tags: ["#女神又shopping", "#VenusShopping", "#閨蜜跟團"],
       campaignEndsAt: ends,
       giftThreshold: 2000,
-      giftLabel: "滿 HK$ 2,000 贈首爾品牌帆布袋",
+      giftLabel: "滿 HK$ 2,000 贈品牌帆布袋",
       fpsId: "",
       fpsName: "",
       whatsappMessageIds: [],
@@ -219,6 +220,14 @@ export async function deleteImageBytes(ids: string[]) {
 }
 
 function normalize(db: Database): Database {
+  db.settings.brand ||= "女神又shopping";
+  db.settings.brandEnglish ||= "Venus shopping";
+  if (db.settings.brand.includes("ATELIER SEOUL")) {
+    db.settings.brand = "女神又shopping";
+  }
+  if (!db.settings.brandEnglish || db.settings.brandEnglish.includes("ATELIER")) {
+    db.settings.brandEnglish = "Venus shopping";
+  }
   db.settings.fpsId ??= "";
   db.settings.fpsName ??= "";
   db.settings.whatsappMessageIds ??= [];

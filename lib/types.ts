@@ -65,6 +65,7 @@ export type Order = {
 
 export type ShopSettings = {
   brand: string;
+  brandEnglish: string;
   heroTitle: string;
   heroSubtitle: string;
   heroImage: string;
