@@ -7,12 +7,14 @@ import { useCart } from "./CartProvider";
 
 export function ShopChrome({
   brand,
+  brandEnglish,
   endsAt,
   giftThreshold,
   giftLabel,
   children,
 }: {
   brand: string;
+  brandEnglish: string;
   endsAt: string;
   giftThreshold: number;
   giftLabel: string;
@@ -24,9 +26,18 @@ export function ShopChrome({
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-hem bg-foam/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-4">
-          <Link href="/" className="font-serif-tc text-lg font-bold italic tracking-wide text-cocoa">
-            {brand}
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-mark.jpg"
+              alt=""
+              className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-hem sm:h-11 sm:w-11"
+            />
+            <span className="min-w-0 flex flex-col leading-tight">
+              <span className="truncate text-sm font-bold tracking-wide text-cocoa sm:text-base">{brand}</span>
+              <span className="truncate text-caption tracking-[0.12em] text-rose">{brandEnglish}</span>
+            </span>
           </Link>
           <div className="flex items-center gap-2">
             <div className="hidden items-center gap-2 rounded-full bg-sand px-3.5 py-1.5 text-xs font-medium text-soil sm:flex">
@@ -50,7 +61,7 @@ export function ShopChrome({
       </header>
       {children}
       <footer className="border-t border-hem px-5 py-8 text-center text-xs text-pebble">
-        預訂團購・店家確認商品後才正式上架・付款只收轉數快 FPS
+        {brand} ・ {brandEnglish} ・ 預訂團購・店家確認商品後才正式上架・付款只收轉數快 FPS
       </footer>
 
       {drawerOpen ? (

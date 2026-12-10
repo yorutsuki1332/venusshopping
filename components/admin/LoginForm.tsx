@@ -30,7 +30,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         router.refresh();
       }}
     >
-      <p className="text-xs font-semibold tracking-wider text-sage-ink">ATELIER SEOUL</p>
+      <p className="text-xs font-semibold tracking-wider text-sage-ink">女神又shopping ・ Venus shopping</p>
       <h1 className="font-serif-tc mt-2 text-2xl font-bold text-ink">店家後台</h1>
       <p className="mt-2 text-sm leading-relaxed text-mist">
         登入後可把 WhatsApp 文字與圖片收成待上架，確認無誤再正式上架。
