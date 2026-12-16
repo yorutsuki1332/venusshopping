@@ -14,7 +14,8 @@ export async function GET() {
     .map((order) => ({
       id: order.id,
       total: order.total,
-      paymentStatus: order.paymentStatus,
+      status: order.status,
+      paymentReported: order.paymentReported,
       createdAt: order.createdAt,
       items: order.items.map((item) => ({
         title: item.title,

@@ -1,10 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FpsPanel } from "@/components/shop/FpsPanel";
+import { OrderPayment } from "@/components/shop/OrderPayment";
 import { readDb } from "@/lib/db";
-import { formatTaipei, hkd } from "@/lib/pricing";
+import { mediaSrc } from "@/lib/media";
+import { formatHongKong, hkd } from "@/lib/pricing";
+import type { OrderStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+const STEPS: { status: OrderStatus; label: string }[] = [
+  { status: "pending", label: "已生成" },
+  { status: "paid", label: "已付款" },
+  { status: "arrived", label: "已到貨" },
+  { status: "completed", label: "已完成" },
+];
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -12,14 +21,31 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const order = db.orders.find((item) => item.id === id);
   if (!order) notFound();
 
+  const current = STEPS.findIndex((step) => step.status === order.status);
+  const digits = db.settings.whatsappNumber.replace(/\D/g, "");
+  const whatsapp = digits
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(`你好，我想查詢訂單 #${order.id}`)}`
+    : "";
+
   return (
-    <main className="mx-auto max-w-xl px-5 py-12">
-      <div className="rounded-hero border border-line bg-paper p-7 text-center shadow-card">
-        <p className="text-xs font-semibold tracking-wider text-sage">FPS PAYMENT</p>
-        <h1 className="font-serif-tc mt-2 text-2xl font-bold text-ink">跟團已建立，請用轉數快付款</h1>
-        <p className="mt-2 text-sm text-mist">{order.name}，這筆只收轉數快。入帳後店家會用 {order.phone} 通知出貨。</p>
-        <p className="mt-4 text-xs text-dust">{formatTaipei(order.createdAt)}</p>
-        <ul className="mt-6 space-y-2 text-left text-sm">
+    <main className="mx-auto max-w-3xl space-y-4 px-5 py-10">
+      <section className="rounded-hero border border-line bg-paper p-6 shadow-card">
+        <p className="text-xs font-semibold tracking-wider text-sage">ORDER INFO</p>
+        <h1 className="font-serif-tc mt-2 text-2xl font-bold text-ink">訂單 {order.id}</h1>
+        <p className="mt-2 text-xs text-dust">{formatHongKong(order.createdAt)} 香港時間</p>
+        <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {STEPS.map((step, index) => (
+            <li
+              key={step.status}
+              className={`rounded-2xl px-2 py-2 text-center text-caption font-semibold ${
+                index <= current ? "bg-sage text-white" : "bg-sand text-pebble"
+              }`}
+            >
+              {step.label}
+            </li>
+          ))}
+        </ol>
+        <ul className="mt-6 space-y-2 text-sm">
           {order.items.map((item, index) => (
             <li key={`${item.productId}-${index}`} className="flex justify-between gap-3 border-b border-seam py-2">
               <span>
@@ -33,27 +59,60 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           ))}
         </ul>
         <p className="mt-4 text-xl font-bold">{hkd(order.total)}</p>
-        <FpsPanel
+        {order.remark ? <p className="mt-3 text-sm text-mist">備註：{order.remark}</p> : null}
+      </section>
+
+      <section className="rounded-3xl border border-line bg-paper p-6">
+        <p className="text-xs font-semibold tracking-wider text-sage">CUSTOMER INFO</p>
+        <h2 className="font-serif-tc mt-1 text-lg font-bold text-ink">顧客</h2>
+        <p className="mt-3 text-sm">{order.name}</p>
+        <p className="mt-1 text-sm text-mist">{order.phone}</p>
+        {order.email ? <p className="mt-1 text-sm text-mist">{order.email}</p> : null}
+      </section>
+
+      <section className="rounded-3xl border border-line bg-paper p-6">
+        <p className="text-xs font-semibold tracking-wider text-sage">DELIVERY INFO</p>
+        <h2 className="font-serif-tc mt-1 text-lg font-bold text-ink">交收</h2>
+        <p className="mt-3 text-sm">
+          {order.delivery.isHangLaiGarden ? "恆麗園住客免費送貨到座頭" : "其他屋苑／大廈交收"}
+        </p>
+        <p className="mt-1 text-sm text-mist">{order.delivery.estateOrBuilding}</p>
+        {order.delivery.blockAndFloor ? <p className="mt-1 text-sm text-mist">{order.delivery.blockAndFloor}</p> : null}
+        {order.delivery.deliveryNote ? <p className="mt-1 text-sm text-mist">{order.delivery.deliveryNote}</p> : null}
+      </section>
+
+      <section className="rounded-3xl border border-line bg-paper p-6">
+        <p className="text-xs font-semibold tracking-wider text-sage">PAYMENT INFO</p>
+        <OrderPayment
           orderId={order.id}
           total={order.total}
           fpsId={db.settings.fpsId}
           fpsName={db.settings.fpsName}
-          paymentStatus={order.paymentStatus}
+          alipaySrc={mediaSrc(db.settings.alipayQrMediaId)}
+          status={order.status}
+          paymentReported={order.paymentReported}
+          receiptSrc={mediaSrc(order.receiptMediaId)}
         />
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm text-sage-ink">
-          <Link href="/" className="underline">
-            回到選物團
+      </section>
+
+      <div className="flex flex-wrap items-center justify-center gap-4 pb-6 text-sm text-sage-ink">
+        {whatsapp ? (
+          <a href={whatsapp} target="_blank" rel="noreferrer" className="rounded-2xl bg-sage px-4 py-3 text-sm font-semibold text-white">
+            對訂單有疑問？WhatsApp 聯絡店家
+          </a>
+        ) : null}
+        <Link href="/" className="underline">
+          回到選物團
+        </Link>
+        {order.memberId ? (
+          <Link href="/account" className="underline">
+            查看會員訂單
           </Link>
-          {order.memberId ? (
-            <Link href="/account" className="underline">
-              查看會員訂單
-            </Link>
-          ) : (
-            <Link href="/account/login?next=/account" className="underline">
-              登入會員查看紀錄
-            </Link>
-          )}
-        </div>
+        ) : (
+          <Link href="/account/login?next=/account" className="underline">
+            登入會員查看紀錄
+          </Link>
+        )}
       </div>
     </main>
   );

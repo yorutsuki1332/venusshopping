@@ -29,19 +29,24 @@ export function ProductList({ products }: { products: ProductRow[] }) {
     if (!window.confirm(`刪除所選的 ${selected.length} 項商品？`)) return;
     setPending(true);
     setError("");
-    const response = await fetch("/api/admin/products", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: selected }),
-    });
-    const data = (await response.json().catch(() => ({}))) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      setError(data.error || "沒有刪除成功");
-      return;
+    try {
+      const response = await fetch("/api/admin/products", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selected }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(data.error || "沒有刪除成功");
+        return;
+      }
+      setSelected([]);
+      router.refresh();
+    } catch {
+      setError("網路連線失敗，請再試一次");
+    } finally {
+      setPending(false);
     }
-    setSelected([]);
-    router.refresh();
   }
 
   return (

@@ -15,19 +15,24 @@ export function MemberLoginForm({ nextPath }: { nextPath: string }) {
     event.preventDefault();
     setPending(true);
     setError("");
-    const response = await fetch("/api/member/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, phone, contact }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      setError(data.error || "登入沒有成功");
-      return;
+    try {
+      const response = await fetch("/api/member/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone, contact }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(data.error || "登入沒有成功");
+        return;
+      }
+      router.push(nextPath || "/account");
+      router.refresh();
+    } catch {
+      setError("網路連線失敗，請再試一次");
+    } finally {
+      setPending(false);
     }
-    router.push(nextPath || "/account");
-    router.refresh();
   }
 
   return (

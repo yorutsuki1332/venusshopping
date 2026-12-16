@@ -19,7 +19,12 @@ export default function CheckoutPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [contact, setContact] = useState("");
-  const [note, setNote] = useState("");
+  const [email, setEmail] = useState("");
+  const [remark, setRemark] = useState("");
+  const [isHangLaiGarden, setIsHangLaiGarden] = useState(true);
+  const [estateOrBuilding, setEstateOrBuilding] = useState("恆麗園");
+  const [blockAndFloor, setBlockAndFloor] = useState("");
+  const [deliveryNote, setDeliveryNote] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [member, setMember] = useState<MemberMe>(null);
@@ -52,25 +57,32 @@ export default function CheckoutPage() {
     event.preventDefault();
     setPending(true);
     setError("");
-    const response = await fetch("/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name,
-        phone,
-        contact,
-        note,
-        items: lines.map((line) => ({ productId: line.productId, spec: line.spec, qty: line.qty })),
-      }),
-    });
-    const data = (await response.json()) as { id?: string; error?: string };
-    setPending(false);
-    if (!response.ok || !data.id) {
-      setError(data.error || "登記沒有成功");
-      return;
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          phone,
+          contact,
+          email,
+          remark,
+          delivery: { isHangLaiGarden, estateOrBuilding, blockAndFloor, deliveryNote },
+          items: lines.map((line) => ({ productId: line.productId, spec: line.spec, qty: line.qty })),
+        }),
+      });
+      const data = (await response.json()) as { id?: string; error?: string };
+      if (!response.ok || !data.id) {
+        setError(data.error || "登記沒有成功");
+        return;
+      }
+      clear();
+      router.push(`/order/${data.id}`);
+    } catch {
+      setError("網路連線失敗，請再試一次");
+    } finally {
+      setPending(false);
     }
-    clear();
-    router.push(`/order/${data.id}`);
   }
 
   return (
@@ -78,7 +90,7 @@ export default function CheckoutPage() {
       <form onSubmit={submit} className="space-y-4 rounded-3xl border border-line bg-paper p-6 md:col-span-3">
         <h1 className="font-serif-tc text-2xl font-bold text-ink">跟團登記</h1>
         <p className="text-xs leading-relaxed text-stone">
-          付款只收轉數快 FPS。送出後會看到收款識別碼、金額和訂單編號，請用這組資料轉帳。
+          送出後會看到店家已設定的收款方式、金額和訂單編號。
         </p>
         {memberReady ? (
           member ? (
@@ -111,16 +123,48 @@ export default function CheckoutPage() {
           <input value={contact} onChange={(event) => setContact(event.target.value)} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" />
         </label>
         <label className="block text-sm">
-          備註
-          <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" />
+          電郵（選填，用來接收訂單通知）
+          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" />
         </label>
+        <label className="block text-sm">
+          訂單備註（選填，最多 300 字）
+          <textarea value={remark} maxLength={300} onChange={(event) => setRemark(event.target.value)} rows={3} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" />
+        </label>
+        <fieldset className="space-y-3 rounded-2xl border border-hem bg-white p-4">
+          <legend className="px-1 text-sm font-semibold">交收</legend>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={isHangLaiGarden}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setIsHangLaiGarden(checked);
+                if (checked && !estateOrBuilding.trim()) setEstateOrBuilding("恆麗園");
+              }}
+            />
+            <span>恆麗園住客免費送貨到座頭</span>
+          </label>
+          <label className="block text-sm">
+            屋苑／大廈{isHangLaiGarden ? "（可補充）" : ""}
+            <input value={estateOrBuilding} onChange={(event) => setEstateOrBuilding(event.target.value)} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" required={!isHangLaiGarden} />
+          </label>
+          <label className="block text-sm">
+            座數／樓層（選填）
+            <input value={blockAndFloor} onChange={(event) => setBlockAndFloor(event.target.value)} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" />
+          </label>
+          <label className="block text-sm">
+            座頭交收備註（選填）
+            <textarea value={deliveryNote} onChange={(event) => setDeliveryNote(event.target.value)} rows={2} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" />
+          </label>
+        </fieldset>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         <button
           type="submit"
           disabled={pending || lines.length === 0}
           className="w-full rounded-2xl bg-sage py-3 text-sm font-semibold text-white disabled:bg-mute"
         >
-          {pending ? "送出中…" : "送出並查看轉數快"}
+          {pending ? "送出中…" : "送出並查看付款資料"}
         </button>
       </form>
       <aside className="rounded-3xl bg-sand p-5 md:col-span-2">

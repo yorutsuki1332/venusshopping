@@ -22,3 +22,14 @@ export function formatTaipei(iso: string) {
     minute: "2-digit",
   });
 }
+
+export function formatHongKong(iso: string) {
+  return new Date(iso).toLocaleString("zh-Hant-HK", {
+    timeZone: "Asia/Hong_Kong",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

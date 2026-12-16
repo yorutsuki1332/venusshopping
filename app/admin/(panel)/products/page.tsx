@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ProductList } from "@/components/admin/ProductList";
 import { IngestNotice } from "./ingest-notice";
 import { readDb } from "@/lib/db";
+import { isDeadlinePassed } from "@/lib/product-active";
 import { formatTaipei, hkd, tierFor } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +49,7 @@ export default async function ProductsPage({
               title: product.title,
               status: product.status,
               image: product.images[0] ?? "",
-              detail: `${product.status === "published" ? "已上架" : "待上架"}${product.images.length === 0 ? " ・ 缺圖" : ""}${product.source.imageNote ? ` ・ ${product.source.imageNote}` : ""} ・ ${price ? hkd(price) : "未定價"} ・ ${formatTaipei(product.updatedAt)}`,
+              detail: `${isDeadlinePassed(product) && product.status === "published" ? "已截止（自動下架） ・ " : ""}${product.status === "published" ? "已上架" : "待上架"}${product.images.length === 0 ? " ・ 缺圖" : ""}${product.source.imageNote ? ` ・ ${product.source.imageNote}` : ""} ・ ${price ? hkd(price) : "未定價"} ・ ${formatTaipei(product.updatedAt)}`,
             };
           })}
         />

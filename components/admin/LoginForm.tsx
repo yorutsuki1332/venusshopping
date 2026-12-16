@@ -16,18 +16,23 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         event.preventDefault();
         setPending(true);
         setError("");
-        const response = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password }),
-        });
-        setPending(false);
-        if (!response.ok) {
-          setError("密碼不正確");
-          return;
+        try {
+          const response = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password }),
+          });
+          if (!response.ok) {
+            setError("密碼不正確");
+            return;
+          }
+          router.push(nextPath.startsWith("/admin") ? nextPath : "/admin");
+          router.refresh();
+        } catch {
+          setError("網路連線失敗，請再試一次");
+        } finally {
+          setPending(false);
         }
-        router.push(nextPath.startsWith("/admin") ? nextPath : "/admin");
-        router.refresh();
       }}
     >
       <p className="text-xs font-semibold tracking-wider text-sage-ink">女神又shopping ・ Venus shopping</p>
@@ -49,9 +54,11 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       <button type="submit" disabled={pending} className="mt-5 w-full rounded-2xl bg-sage py-3 text-sm font-semibold text-white">
         {pending ? "登入中…" : "進入後台"}
       </button>
-      <p className="mt-4 text-caption leading-relaxed text-pebble">
-        本機預設密碼是 seoul-admin。正式使用請在 .env.local 設定 ADMIN_PASSWORD。
-      </p>
+      {process.env.NODE_ENV !== "production" ? (
+        <p className="mt-4 text-caption leading-relaxed text-pebble">
+          本機未設定 ADMIN_PASSWORD 時，預設密碼是 seoul-admin。
+        </p>
+      ) : null}
     </form>
   );
 }
