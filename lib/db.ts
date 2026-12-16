@@ -20,34 +20,46 @@ export const DEFAULT_HERO_TAGS = [
   "#恆麗園免費送貨",
 ] as const;
 
-const LEGACY_HERO_TITLES = ["Venus shopping — 溫柔選物，跟團更懂你"];
-const LEGACY_HERO_TAGS = ["#女神又shopping", "#VenusShopping", "#閨蜜跟團"];
+const LEGACY_HERO_TAG_SETS: string[][] = [
+  ["#女神又shopping", "#VenusShopping", "#閨蜜跟團"],
+  ["#漢南洞設計師", "#莫蘭迪奶茶色", "#小眾香氛蠟燭"],
+];
 
 function tagsEqual(a: string[], b: string[]) {
   return a.length === b.length && a.every((tag, index) => tag === b[index]);
 }
 
+function isLegacyHeroTitle(title: string) {
+  if (!title) return true;
+  if (title === DEFAULT_HERO_TITLE) return false;
+  return /溫柔選物|Effortless Chic|韓國設計師秋日|ATELIER SEOUL|^Venus shopping —/i.test(title);
+}
+
+function isLegacyHeroSubtitle(subtitle: string) {
+  if (!subtitle) return true;
+  if (subtitle === DEFAULT_HERO_SUBTITLE) return false;
+  return (
+    subtitle.startsWith("女神又shopping 精選日常好物") ||
+    subtitle.includes("付款方式會在訂單頁顯示") ||
+    /首爾漢南洞|漢南洞工作室|韓劇女主角/.test(subtitle)
+  );
+}
+
+function isLegacyHeroTags(tags: string[]) {
+  if (!tags.length) return true;
+  if (tagsEqual(tags, [...DEFAULT_HERO_TAGS])) return false;
+  if (LEGACY_HERO_TAG_SETS.some((set) => tagsEqual(tags, set))) return true;
+  return tags.some((tag) => /漢南洞|莫蘭迪|香氛蠟燭|ATELIER|VenusShopping|閨蜜跟團/i.test(tag));
+}
+
 function migrateLegacyHero(settings: Database["settings"]) {
-  const title = settings.heroTitle?.trim() ?? "";
-  if (
-    !title ||
-    LEGACY_HERO_TITLES.includes(title) ||
-    title.includes("溫柔選物") ||
-    title.startsWith("Venus shopping —")
-  ) {
+  if (isLegacyHeroTitle(settings.heroTitle?.trim() ?? "")) {
     settings.heroTitle = DEFAULT_HERO_TITLE;
   }
-
-  const subtitle = settings.heroSubtitle?.trim() ?? "";
-  if (
-    !subtitle ||
-    subtitle.startsWith("女神又shopping 精選日常好物") ||
-    subtitle.includes("付款方式會在訂單頁顯示")
-  ) {
+  if (isLegacyHeroSubtitle(settings.heroSubtitle?.trim() ?? "")) {
     settings.heroSubtitle = DEFAULT_HERO_SUBTITLE;
   }
-
-  if (!settings.tags?.length || tagsEqual(settings.tags, LEGACY_HERO_TAGS)) {
+  if (isLegacyHeroTags(settings.tags ?? [])) {
     settings.tags = [...DEFAULT_HERO_TAGS];
   }
 }
