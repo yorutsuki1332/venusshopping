@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HeroCarousel } from "@/components/shop/HeroCarousel";
 import { Lookbook } from "@/components/shop/Lookbook";
 import { readDb } from "@/lib/db";
 import { isProductActive } from "@/lib/product-active";
@@ -13,7 +14,7 @@ export default async function HomePage() {
     <main>
       <section className="mx-auto max-w-5xl px-5 pt-7 pb-4">
         <div className="grid items-center gap-8 rounded-hero bg-sand p-6 shadow-card sm:p-9 md:grid-cols-12">
-          <div className={`space-y-4 ${db.settings.heroImage ? "md:col-span-6" : "md:col-span-12"}`}>
+          <div className="space-y-4 md:col-span-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.jpg"
@@ -49,18 +50,11 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
-          {db.settings.heroImage ? (
-            <div className="md:col-span-6">
-              <div className="rounded-3xl bg-white p-2.5 shadow-md">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={db.settings.heroImage}
-                  alt="女神又shopping 選物"
-                  className="h-64 w-full rounded-photo object-cover sm:h-72"
-                />
-              </div>
+          <div className="md:col-span-6">
+            <div className="rounded-3xl bg-white p-2.5 shadow-md">
+              <HeroCarousel alt={`${db.settings.brand} 選物主視覺`} />
             </div>
-          ) : null}
+          </div>
         </div>
       </section>
 

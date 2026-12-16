@@ -9,17 +9,59 @@ const runtimeRoot = process.env.VERCEL ? path.join("/tmp", "atelier") : process.
 const dataDir = path.join(runtimeRoot, "data");
 const dbFile = path.join(dataDir, "store.json");
 
+export const DEFAULT_HERO_TITLE = "全球好物，乜都有得買";
+export const DEFAULT_HERO_SUBTITLE =
+  "韓國美妝、日本食品、台灣手信、歐洲家居，為你搜羅世界各地心頭好。恆麗園住客專享：一件都免費送貨到座頭！";
+export const DEFAULT_HERO_TAGS = [
+  "#全球好物",
+  "#韓國美妝",
+  "#日本食品",
+  "#台灣手信",
+  "#恆麗園免費送貨",
+] as const;
+
+const LEGACY_HERO_TITLES = ["Venus shopping — 溫柔選物，跟團更懂你"];
+const LEGACY_HERO_TAGS = ["#女神又shopping", "#VenusShopping", "#閨蜜跟團"];
+
+function tagsEqual(a: string[], b: string[]) {
+  return a.length === b.length && a.every((tag, index) => tag === b[index]);
+}
+
+function migrateLegacyHero(settings: Database["settings"]) {
+  const title = settings.heroTitle?.trim() ?? "";
+  if (
+    !title ||
+    LEGACY_HERO_TITLES.includes(title) ||
+    title.includes("溫柔選物") ||
+    title.startsWith("Venus shopping —")
+  ) {
+    settings.heroTitle = DEFAULT_HERO_TITLE;
+  }
+
+  const subtitle = settings.heroSubtitle?.trim() ?? "";
+  if (
+    !subtitle ||
+    subtitle.startsWith("女神又shopping 精選日常好物") ||
+    subtitle.includes("付款方式會在訂單頁顯示")
+  ) {
+    settings.heroSubtitle = DEFAULT_HERO_SUBTITLE;
+  }
+
+  if (!settings.tags?.length || tagsEqual(settings.tags, LEGACY_HERO_TAGS)) {
+    settings.tags = [...DEFAULT_HERO_TAGS];
+  }
+}
+
 function seed(): Database {
   const ends = new Date(Date.now() + (14 * 60 + 28) * 60 * 1000).toISOString();
   return {
     settings: {
       brand: "女神又shopping",
       brandEnglish: "Venus shopping",
-      heroTitle: "Venus shopping — 溫柔選物，跟團更懂你",
-      heroSubtitle:
-        "女神又shopping 精選日常好物與質感單品，店家確認 WhatsApp 商品後才正式上架。付款方式會在訂單頁顯示。",
+      heroTitle: DEFAULT_HERO_TITLE,
+      heroSubtitle: DEFAULT_HERO_SUBTITLE,
       heroImage: "",
-      tags: ["#女神又shopping", "#VenusShopping", "#閨蜜跟團"],
+      tags: [...DEFAULT_HERO_TAGS],
       campaignEndsAt: ends,
       giftThreshold: 2000,
       giftLabel: "",
@@ -108,6 +150,9 @@ function normalize(db: Database): Database {
   if (!db.settings.brandEnglish || db.settings.brandEnglish.includes("ATELIER")) {
     db.settings.brandEnglish = "Venus shopping";
   }
+  migrateLegacyHero(db.settings);
+  db.settings.heroImage ??= "";
+  db.settings.tags ??= [...DEFAULT_HERO_TAGS];
   db.settings.fpsId ??= "";
   db.settings.fpsName ??= "";
   db.settings.alipayQrMediaId ??= null;
