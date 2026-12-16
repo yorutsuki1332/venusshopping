@@ -2,7 +2,7 @@ import { OrderActions } from "@/components/admin/OrderActions";
 import { ReceiptThumb } from "@/components/admin/ReceiptThumb";
 import { readDb } from "@/lib/db";
 import { mediaSrc } from "@/lib/media";
-import { arrivedNotice, deliverySummary } from "@/lib/order-flow";
+import { arrivedNotice, defaultDelivery, deliverySummary } from "@/lib/order-flow";
 import { formatHongKong, hkd } from "@/lib/pricing";
 import type { OrderStatus } from "@/lib/types";
 
@@ -38,7 +38,7 @@ export default async function OrdersPage() {
                 {order.contact ? ` ・ ${order.contact}` : ""}
               </p>
               {order.remark ? <p className="mt-1 text-xs text-stone">備註：{order.remark}</p> : null}
-              <p className="mt-2 whitespace-pre-wrap text-xs text-stone">{deliverySummary(order.delivery)}</p>
+              <p className="mt-2 whitespace-pre-wrap text-xs text-stone">{deliverySummary(order.delivery ?? defaultDelivery())}</p>
               <ul className="mt-3 space-y-1 text-sm">
                 {order.items.map((item, index) => (
                   <li key={`${item.productId}-${index}`}>

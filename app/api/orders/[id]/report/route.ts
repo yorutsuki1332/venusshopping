@@ -29,6 +29,7 @@ export async function POST(request: Request, context: Context) {
   const result = await withDb((db) => {
     const order = db.orders.find((item) => item.id === id);
     if (!order) return { error: "找不到這筆跟團", status: 404 as const };
+    // pending 可重複提交：覆蓋 receiptMediaId，並刪除上一張收據檔。
     if (order.status !== "pending") return { error: "這筆訂單已不能再回報付款", status: 400 as const };
     const previous = order.receiptMediaId;
     order.paymentReported = true;

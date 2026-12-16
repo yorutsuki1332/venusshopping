@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { OrderPayment } from "@/components/shop/OrderPayment";
 import { readDb } from "@/lib/db";
 import { mediaSrc } from "@/lib/media";
+import { defaultDelivery } from "@/lib/order-flow";
 import { formatHongKong, hkd } from "@/lib/pricing";
 import type { OrderStatus } from "@/lib/types";
 
@@ -22,6 +23,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!order) notFound();
 
   const current = STEPS.findIndex((step) => step.status === order.status);
+  const delivery = order.delivery ?? defaultDelivery();
   const digits = db.settings.whatsappNumber.replace(/\D/g, "");
   const whatsapp = digits
     ? `https://wa.me/${digits}?text=${encodeURIComponent(`你好，我想查詢訂單 #${order.id}`)}`
@@ -74,11 +76,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <p className="text-xs font-semibold tracking-wider text-sage">DELIVERY INFO</p>
         <h2 className="font-serif-tc mt-1 text-lg font-bold text-ink">交收</h2>
         <p className="mt-3 text-sm">
-          {order.delivery.isHangLaiGarden ? "恆麗園住客免費送貨到座頭" : "其他屋苑／大廈交收"}
+          {delivery.isHangLaiGarden ? "恆麗園住客免費送貨到座頭" : "其他屋苑／大廈交收"}
         </p>
-        <p className="mt-1 text-sm text-mist">{order.delivery.estateOrBuilding}</p>
-        {order.delivery.blockAndFloor ? <p className="mt-1 text-sm text-mist">{order.delivery.blockAndFloor}</p> : null}
-        {order.delivery.deliveryNote ? <p className="mt-1 text-sm text-mist">{order.delivery.deliveryNote}</p> : null}
+        <p className="mt-1 text-sm text-mist">{delivery.estateOrBuilding}</p>
+        {delivery.blockAndFloor ? <p className="mt-1 text-sm text-mist">{delivery.blockAndFloor}</p> : null}
+        {delivery.deliveryNote ? <p className="mt-1 text-sm text-mist">{delivery.deliveryNote}</p> : null}
       </section>
 
       <section className="rounded-3xl border border-line bg-paper p-6">

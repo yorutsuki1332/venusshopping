@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { withDb } from "@/lib/db";
-import { sendOrderArrivedEmail, sendOrderPaidEmail } from "@/lib/email";
+import { queueOrderEmail, sendOrderArrivedEmail, sendOrderPaidEmail } from "@/lib/email";
 import { applyOrderStatus, ORDER_STATUSES } from "@/lib/order-flow";
 import type { OrderStatus } from "@/lib/types";
 
@@ -28,10 +28,12 @@ export async function POST(request: Request, context: Context) {
   }
 
   if (result.order.status === "paid" && result.previous !== "paid") {
-    await sendOrderPaidEmail(result.order);
+    const paid = structuredClone(result.order);
+    queueOrderEmail(() => sendOrderPaidEmail(paid));
   }
   if (result.order.status === "arrived" && result.previous !== "arrived") {
-    await sendOrderArrivedEmail(result.order);
+    const arrived = structuredClone(result.order);
+    queueOrderEmail(() => sendOrderArrivedEmail(arrived));
   }
 
   revalidatePath(`/order/${id}`);

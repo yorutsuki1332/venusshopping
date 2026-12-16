@@ -1,6 +1,7 @@
+import { after } from "next/server";
 import { Resend } from "resend";
 import { readDb } from "./db";
-import { deliverySummary } from "./order-flow";
+import { defaultDelivery, deliverySummary } from "./order-flow";
 import { hkd } from "./pricing";
 import type { Order } from "./types";
 
@@ -25,7 +26,7 @@ function escapeHtml(value: string) {
 }
 
 function canSend(order: Order) {
-  if (!order.email.trim()) {
+  if (!order.email?.trim()) {
     skip(order, "no recipient");
     return false;
   }
@@ -46,10 +47,12 @@ async function deliver(order: Order, subject: string, html: string) {
       subject,
       html,
     });
-    if (error) console.warn(JSON.stringify({ email: "error", orderId: order.id, message: error.message }));
+    if (error) {
+      console.error(JSON.stringify({ email: "error", orderId: order.id, message: error.message }));
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : "failed";
-    console.warn(JSON.stringify({ email: "throw", orderId: order.id, message }));
+    console.error(JSON.stringify({ email: "throw", orderId: order.id, message }));
   }
 }
 
@@ -76,22 +79,44 @@ export async function sendOrderCreatedEmail(order: Order, origin: string) {
       parts.push(`<p>轉數快：${escapeHtml(settings.fpsId)}${name}。轉帳時請在備註填上訂單編號。</p>`);
     }
     if (settings.alipayQrMediaId) parts.push("<p>支付寶收款碼請到訂單頁查看。</p>");
-    if (!settings.fpsId && !settings.alipayQrMediaId) parts.push("<p>店家設定收款資料中，請稍後到訂單頁查看付款方式。</p>");
+    if (!settings.fpsId && !settings.alipayQrMediaId) {
+      parts.push("<p>店家設定收款資料中，請稍後到訂單頁查看付款方式。</p>");
+    }
     if (origin) parts.push(`<p><a href="${escapeHtml(`${origin}/order/${order.id}`)}">查看訂單</a></p>`);
     await deliver(order, `女神又shopping 訂單 ${order.id}`, parts.join(""));
   } catch (error) {
     const message = error instanceof Error ? error.message : "failed";
-    console.warn(JSON.stringify({ email: "throw", orderId: order.id, message }));
+    console.error(JSON.stringify({ email: "throw", orderId: order.id, message }));
   }
 }
 
 export async function sendOrderPaidEmail(order: Order) {
-  const html = `<p>訂單 ${escapeHtml(order.id)} 已確認收款，我們會安排訂貨。</p><p>總額 ${escapeHtml(hkd(order.total))}</p>`;
-  await deliver(order, `女神又shopping 已確認收款 ${order.id}`, html);
+  try {
+    const html = `<p>訂單 ${escapeHtml(order.id)} 已確認收款，我們會安排訂貨。</p><p>總額 ${escapeHtml(hkd(order.total))}</p>`;
+    await deliver(order, `女神又shopping 已確認收款 ${order.id}`, html);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "failed";
+    console.error(JSON.stringify({ email: "throw", orderId: order.id, message }));
+  }
 }
 
 export async function sendOrderArrivedEmail(order: Order) {
-  const html = `<p>訂單 ${escapeHtml(order.id)} 的貨品已到貨。</p><p>${escapeHtml(deliverySummary(order.delivery)).replaceAll("\n", "<br>")}</p>`;
-  await deliver(order, `女神又shopping 貨品已到貨 ${order.id}`, html);
+  try {
+    const summary = escapeHtml(deliverySummary(order.delivery ?? defaultDelivery())).replaceAll("\n", "<br>");
+    const html = `<p>訂單 ${escapeHtml(order.id)} 的貨品已到貨。</p><p>${summary}</p>`;
+    await deliver(order, `女神又shopping 貨品已到貨 ${order.id}`, html);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "failed";
+    console.error(JSON.stringify({ email: "throw", orderId: order.id, message }));
+  }
 }
 
+/** 回應送出後再寄信，避免未 await 被 Serverless 中斷；函式內部已 try/catch。 */
+export function queueOrderEmail(task: () => Promise<void>) {
+  after(() => {
+    void task().catch((error) => {
+      const message = error instanceof Error ? error.message : "failed";
+      console.error(JSON.stringify({ email: "after-throw", message }));
+    });
+  });
+}

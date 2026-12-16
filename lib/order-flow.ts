@@ -36,11 +36,12 @@ export function applyOrderStatus(order: Order, next: OrderStatus) {
   syncLegacyPayment(order);
 }
 
-export function deliverySummary(delivery: Delivery) {
-  const place = delivery.isHangLaiGarden ? "恆麗園住客免費送貨到座頭" : delivery.estateOrBuilding;
+export function deliverySummary(delivery?: Delivery | null) {
+  const safe = delivery ?? defaultDelivery();
+  const place = safe.isHangLaiGarden ? "恆麗園住客免費送貨到座頭" : safe.estateOrBuilding || "交收地點待確認";
   const lines = [`交收：${place}`];
-  if (delivery.blockAndFloor) lines.push(`座數／樓層：${delivery.blockAndFloor}`);
-  if (delivery.deliveryNote) lines.push(`座頭備註：${delivery.deliveryNote}`);
+  if (safe.blockAndFloor) lines.push(`座數／樓層：${safe.blockAndFloor}`);
+  if (safe.deliveryNote) lines.push(`座頭備註：${safe.deliveryNote}`);
   return lines.join("\n");
 }
 

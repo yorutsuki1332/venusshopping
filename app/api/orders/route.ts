@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { newOrderId, withDb } from "@/lib/db";
-import { sendOrderCreatedEmail } from "@/lib/email";
+import { queueOrderEmail, sendOrderCreatedEmail } from "@/lib/email";
 import { MEMBER_COOKIE, memberIdFromToken } from "@/lib/member-session";
 import { isProductActive } from "@/lib/product-active";
 import { tierFor } from "@/lib/pricing";
@@ -134,7 +134,8 @@ export async function POST(request: Request) {
   }
 
   const origin = new URL(request.url).origin;
-  await sendOrderCreatedEmail(result.order, origin);
+  const created = structuredClone(result.order);
+  queueOrderEmail(() => sendOrderCreatedEmail(created, origin));
 
   revalidatePath("/");
   revalidatePath("/account");

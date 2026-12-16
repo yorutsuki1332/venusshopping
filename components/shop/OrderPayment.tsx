@@ -137,11 +137,11 @@ export function OrderPayment({
       {canReport && hasMethod ? (
         <form onSubmit={report} className="mt-4 space-y-2">
           <label className="block text-sm">
-            上傳付款收據（限 1 張 JPG、PNG 或 WEBP）
+            {receiptSrc ? "重新上傳付款收據（會覆蓋上一張）" : "上傳付款收據（限 1 張 JPG、PNG 或 WEBP）"}
             <input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-xs" required />
           </label>
           <button type="submit" disabled={pending} className="w-full rounded-2xl bg-sage py-3 text-sm font-semibold text-white disabled:bg-mute">
-            {pending ? "送出中…" : "上傳收據並回報已付款"}
+            {pending ? "送出中…" : receiptSrc ? "覆蓋收據並再次回報" : "上傳收據並回報已付款"}
           </button>
         </form>
       ) : null}

@@ -140,11 +140,15 @@ function normalize(db: Database): Database {
     if (typeof order.paymentReported !== "boolean") {
       order.paymentReported = order.paymentStatus === "reported" || Boolean(order.reportedAt);
     }
-    if (!order.delivery) order.delivery = defaultDelivery();
-    if (typeof order.delivery.isHangLaiGarden !== "boolean") order.delivery.isHangLaiGarden = true;
-    order.delivery.estateOrBuilding ??= order.delivery.isHangLaiGarden ? "恆麗園" : "";
-    order.delivery.blockAndFloor ??= "";
-    order.delivery.deliveryNote ??= "";
+    if (!order.delivery || typeof order.delivery !== "object") {
+      order.delivery = defaultDelivery();
+    } else {
+      if (typeof order.delivery.isHangLaiGarden !== "boolean") order.delivery.isHangLaiGarden = true;
+      order.delivery.estateOrBuilding = String(order.delivery.estateOrBuilding ?? "").trim()
+        || (order.delivery.isHangLaiGarden ? "恆麗園" : "");
+      order.delivery.blockAndFloor = String(order.delivery.blockAndFloor ?? "");
+      order.delivery.deliveryNote = String(order.delivery.deliveryNote ?? "");
+    }
     syncLegacyPayment(order);
   }
   return db;
