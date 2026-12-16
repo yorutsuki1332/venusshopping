@@ -40,7 +40,7 @@ export function MemberLoginForm({ nextPath }: { nextPath: string }) {
       <div>
         <h1 className="font-serif-tc text-2xl font-bold text-ink">會員登入</h1>
         <p className="mt-2 text-xs leading-relaxed text-stone">
-          目前是開發用假登入：填手機與姓名即可建立／進入帳號，之後再接 OTP。
+          輸入手機與姓名即可登入會員；同一手機再次登入會回到同一帳號，訂單會集中在會員中心。
         </p>
       </div>
       <label className="block text-sm">

@@ -104,7 +104,7 @@ export default function CheckoutPage() {
             <p className="rounded-2xl bg-sand px-3 py-2 text-xs text-soil">
               訪客也可下單。
               <Link href="/account/login?next=/checkout" className="ml-1 underline">
-                假登入後再送出
+                請先會員登入後再送出
               </Link>
               ，訂單會進會員中心。
             </p>

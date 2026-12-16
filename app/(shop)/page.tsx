@@ -33,7 +33,7 @@ export default async function HomePage() {
                 href="/account/login"
                 className="rounded-2xl bg-sage px-4 py-2.5 text-xs font-semibold text-white hover:bg-sage-deep"
               >
-                會員假登入／訂單紀錄
+                會員登入／訂單紀錄
               </Link>
               <Link
                 href="#lookbook"

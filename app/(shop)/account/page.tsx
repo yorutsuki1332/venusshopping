@@ -38,7 +38,7 @@ export default async function AccountPage() {
           <MemberLogoutButton />
         </div>
         <p className="mt-4 text-xs text-stone">
-          假登入階段：同手機再次登入會回到同一帳號。登入後下的單會出現在下方。
+          登入後下的跟團訂單會出現在下方；同一手機再次登入會回到同一帳號。
         </p>
       </section>
 

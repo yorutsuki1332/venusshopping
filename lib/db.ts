@@ -29,38 +29,45 @@ function tagsEqual(a: string[], b: string[]) {
   return a.length === b.length && a.every((tag, index) => tag === b[index]);
 }
 
-function isLegacyHeroTitle(title: string) {
-  if (!title) return true;
-  if (title === DEFAULT_HERO_TITLE) return false;
-  return /溫柔選物|Effortless Chic|韓國設計師秋日|ATELIER SEOUL|^Venus shopping —/i.test(title);
+function heroSnapshot(settings: Database["settings"]) {
+  return JSON.stringify({
+    heroTitle: settings.heroTitle,
+    heroSubtitle: settings.heroSubtitle,
+    tags: settings.tags,
+  });
 }
 
-function isLegacyHeroSubtitle(subtitle: string) {
-  if (!subtitle) return true;
-  if (subtitle === DEFAULT_HERO_SUBTITLE) return false;
-  return (
+function applyDefaultHero(settings: Database["settings"]) {
+  settings.heroTitle = DEFAULT_HERO_TITLE;
+  settings.heroSubtitle = DEFAULT_HERO_SUBTITLE;
+  settings.tags = [...DEFAULT_HERO_TAGS];
+}
+
+/** 舊示範店／一期前預設文案：一次整組升級為新版 Hero。 */
+function shouldUpgradeLegacyHero(settings: Database["settings"]) {
+  const title = settings.heroTitle?.trim() ?? "";
+  const subtitle = settings.heroSubtitle?.trim() ?? "";
+  const tags = settings.tags ?? [];
+
+  const hasLegacyTags =
+    LEGACY_HERO_TAG_SETS.some((set) => tagsEqual(tags, set)) ||
+    tags.some((tag) => /漢南洞設計師|莫蘭迪奶茶色|小眾香氛蠟燭|#VenusShopping|#閨蜜跟團/.test(tag));
+
+  const hasLegacySubtitle =
     subtitle.startsWith("女神又shopping 精選日常好物") ||
     subtitle.includes("付款方式會在訂單頁顯示") ||
-    /首爾漢南洞|漢南洞工作室|韓劇女主角/.test(subtitle)
-  );
-}
+    /首爾漢南洞|漢南洞工作室|韓劇女主角/.test(subtitle);
 
-function isLegacyHeroTags(tags: string[]) {
-  if (!tags.length) return true;
-  if (tagsEqual(tags, [...DEFAULT_HERO_TAGS])) return false;
-  if (LEGACY_HERO_TAG_SETS.some((set) => tagsEqual(tags, set))) return true;
-  return tags.some((tag) => /漢南洞|莫蘭迪|香氛蠟燭|ATELIER|VenusShopping|閨蜜跟團/i.test(tag));
+  if (!title) return true;
+  if (title.includes("Effortless Chic") || title.includes("溫柔選物")) return true;
+  if (title === DEFAULT_HERO_TITLE) return hasLegacyTags || hasLegacySubtitle;
+
+  return hasLegacyTags || hasLegacySubtitle || /^Venus shopping —/.test(title);
 }
 
 function migrateLegacyHero(settings: Database["settings"]) {
-  if (isLegacyHeroTitle(settings.heroTitle?.trim() ?? "")) {
-    settings.heroTitle = DEFAULT_HERO_TITLE;
-  }
-  if (isLegacyHeroSubtitle(settings.heroSubtitle?.trim() ?? "")) {
-    settings.heroSubtitle = DEFAULT_HERO_SUBTITLE;
-  }
-  if (isLegacyHeroTags(settings.tags ?? [])) {
-    settings.tags = [...DEFAULT_HERO_TAGS];
+  if (shouldUpgradeLegacyHero(settings)) {
+    applyDefaultHero(settings);
   }
 }
 
@@ -213,7 +220,11 @@ function normalize(db: Database): Database {
 
 function readFileDb(): Database {
   ensure();
-  return normalize(JSON.parse(fs.readFileSync(dbFile, "utf8")) as Database);
+  const db = JSON.parse(fs.readFileSync(dbFile, "utf8")) as Database;
+  const before = heroSnapshot(db.settings);
+  normalize(db);
+  if (heroSnapshot(db.settings) !== before) save(db);
+  return db;
 }
 
 let sqlClient: postgres.Sql | null = null;
@@ -242,7 +253,12 @@ async function ensureRemote() {
 async function readRemote(): Promise<Database> {
   await ensureRemote();
   const [row] = await sql()<{ body: Database }[]>`select body from shop_state where id = 1`;
-  return normalize(row.body);
+  const before = heroSnapshot(row.body.settings);
+  const db = normalize(row.body);
+  if (heroSnapshot(db.settings) !== before) {
+    await sql()`update shop_state set body = ${sql().json(db)} where id = 1`;
+  }
+  return db;
 }
 
 export async function readDb(): Promise<Database> {
