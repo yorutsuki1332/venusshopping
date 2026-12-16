@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
-import { saveImageBytes, shopStoreKind, uploadDir } from "./db";
+import { deleteImageBytes, saveImageBytes, shopStoreKind, uploadDir } from "./db";
 
 const TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -72,4 +72,33 @@ export async function saveImageFiles(files: File[]) {
     urls.push(await saveImageFile(file));
   }
   return urls;
+}
+
+const RECEIPT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export function mediaSrc(ref: string | null | undefined) {
+  if (!ref) return "";
+  if (ref.startsWith("/")) return ref;
+  return `/api/media/${ref}`;
+}
+
+export async function saveReceiptFile(file: File) {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  if (buffer.length > 500 * 1024) throw new Error("收據請小於 500KB");
+  const mime = sniff(buffer);
+  if (!mime || !RECEIPT_TYPES.has(mime)) throw new Error("收據只接受 JPG、PNG 或 WEBP");
+  return writeImage(buffer, mime);
+}
+
+export async function deleteStoredMedia(url: string | null | undefined) {
+  if (!url) return;
+  const media = url.match(/^\/api\/media\/([a-z0-9-]+)$/i);
+  if (media?.[1]) {
+    await deleteImageBytes([media[1]]);
+    return;
+  }
+  const upload = url.match(/^\/uploads\/([a-zA-Z0-9-]+\.(?:jpg|png|webp|gif))$/);
+  if (!upload?.[1]) return;
+  const file = path.join(uploadDir(), upload[1]);
+  if (fs.existsSync(file)) fs.unlinkSync(file);
 }

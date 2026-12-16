@@ -4,14 +4,16 @@ import { MemberLogoutButton } from "@/components/shop/MemberLogoutButton";
 import { readDb } from "@/lib/db";
 import { currentMember } from "@/lib/member-session";
 import { formatTaipei, hkd } from "@/lib/pricing";
-import type { PaymentStatus } from "@/lib/types";
+import type { Order } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-function statusLabel(status: PaymentStatus) {
-  if (status === "paid") return "已入帳";
-  if (status === "reported") return "已回報轉帳";
-  return "待轉帳";
+function statusLabel(order: Order) {
+  if (order.status === "completed") return "已完成";
+  if (order.status === "arrived") return "已到貨";
+  if (order.status === "paid") return "已付款";
+  if (order.paymentReported) return "已回報轉帳";
+  return "待付款";
 }
 
 export default async function AccountPage() {
@@ -36,7 +38,7 @@ export default async function AccountPage() {
           <MemberLogoutButton />
         </div>
         <p className="mt-4 text-xs text-stone">
-          假登入階段：同手機再次登入會回到同一帳號。登入後下的單會出現在下方。
+          登入後下的跟團訂單會出現在下方；同一手機再次登入會回到同一帳號。
         </p>
       </section>
 
@@ -68,7 +70,7 @@ export default async function AccountPage() {
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold text-bark">{hkd(order.total)}</p>
-                    <p className="mt-0.5 text-xs text-mist">{statusLabel(order.paymentStatus)}</p>
+                    <p className="mt-0.5 text-xs text-mist">{statusLabel(order)}</p>
                   </div>
                 </div>
                 <ul className="mt-3 space-y-1 text-xs text-stone">

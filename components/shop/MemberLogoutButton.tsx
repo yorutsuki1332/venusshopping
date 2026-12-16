@@ -13,9 +13,15 @@ export function MemberLogoutButton() {
       disabled={pending}
       onClick={async () => {
         setPending(true);
-        await fetch("/api/member/logout", { method: "POST" });
-        router.push("/account/login");
-        router.refresh();
+        try {
+          await fetch("/api/member/logout", { method: "POST" });
+        } catch {
+          // 連線失敗仍離開會員畫面。
+        } finally {
+          router.push("/account/login");
+          router.refresh();
+          setPending(false);
+        }
       }}
       className="rounded-full border border-hem px-3.5 py-1.5 text-xs font-semibold text-cocoa hover:border-taupe"
     >

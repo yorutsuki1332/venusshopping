@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { deadlineFromInput, deadlineInputValue } from "@/lib/deadline";
+import { isDeadlinePassed } from "@/lib/product-active";
 import type { Product, Tier } from "@/lib/types";
 import { formatTaipei } from "@/lib/pricing";
 
@@ -17,6 +19,7 @@ type Editable = {
   origPrice: string;
   specs: string;
   tiers: Tier[];
+  deadlineLocal: string;
 };
 
 function toEditable(product: Product): Editable {
@@ -32,6 +35,7 @@ function toEditable(product: Product): Editable {
     origPrice: String(product.origPrice || ""),
     specs: product.specs.join("、"),
     tiers: product.tiers.length ? product.tiers : [{ min: 1, label: "1 件團購價", price: 0 }],
+    deadlineLocal: deadlineInputValue(product.deadlineAt),
   };
 }
 
@@ -57,6 +61,7 @@ export function ProductEditor({ product }: { product: Product }) {
       origPrice: Number(form.origPrice) || 0,
       specs: form.specs.split(/[、,，]/).map((item) => item.trim()).filter(Boolean),
       tiers: form.tiers,
+      deadlineAt: deadlineFromInput(form.deadlineLocal),
     };
   }
 
@@ -64,19 +69,25 @@ export function ProductEditor({ product }: { product: Product }) {
     setPending(true);
     setError("");
     setMessage("");
-    const response = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: method === "POST" && url.endsWith("/unpublish") ? undefined : JSON.stringify(payload()),
-    });
-    const data = (await response.json().catch(() => ({}))) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      setError(data.error || "沒有儲存成功");
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: method === "POST" && url.endsWith("/unpublish") ? undefined : JSON.stringify(payload()),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(data.error || "沒有儲存成功");
+        return false;
+      }
+      router.refresh();
+      return true;
+    } catch {
+      setError("網路連線失敗，請再試一次");
       return false;
+    } finally {
+      setPending(false);
     }
-    router.refresh();
-    return true;
   }
 
   return (
@@ -87,8 +98,13 @@ export function ProductEditor({ product }: { product: Product }) {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="font-serif-tc text-2xl font-bold text-ink">審核商品</h1>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${product.status === "published" ? "bg-sage/20 text-moss" : "bg-wheat text-bronze"}`}>
-            {product.status === "published" ? "已上架" : "待上架"}
+          <span className="flex flex-wrap gap-2">
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${product.status === "published" ? "bg-sage/20 text-moss" : "bg-wheat text-bronze"}`}>
+              {product.status === "published" ? "已上架" : "待上架"}
+            </span>
+            {product.status === "published" && isDeadlinePassed(product) ? (
+              <span className="rounded-full bg-wheat px-3 py-1 text-xs font-semibold text-bronze">已截止（自動下架）</span>
+            ) : null}
           </span>
         </div>
         <Field label="品牌" value={form.brand} onChange={(brand) => setForm({ ...form, brand })} />
@@ -105,6 +121,20 @@ export function ProductEditor({ product }: { product: Product }) {
           <Field label="截單日" value={form.cutoff} onChange={(cutoff) => setForm({ ...form, cutoff })} />
           <Field label="到貨" value={form.arrival} onChange={(arrival) => setForm({ ...form, arrival })} />
         </div>
+        <label className="block text-sm">
+          截止時間（香港時間，留空則不下架）
+          <span className="mt-1 flex gap-2">
+            <input
+              type="datetime-local"
+              value={form.deadlineLocal}
+              onChange={(event) => setForm({ ...form, deadlineLocal: event.target.value })}
+              className="w-full rounded-2xl border border-hem bg-white px-3 py-2.5"
+            />
+            <button type="button" className="shrink-0 rounded-2xl bg-sand px-3 text-xs font-semibold" onClick={() => setForm({ ...form, deadlineLocal: "" })}>
+              清除截止時間
+            </button>
+          </span>
+        </label>
         <label className="block text-sm">
           團購說明
           <textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={8} className="mt-1 w-full rounded-2xl border border-hem bg-white px-3 py-2.5" />
@@ -222,20 +252,25 @@ export function ProductEditor({ product }: { product: Product }) {
                 if (!window.confirm(`刪除所選的 ${pickedImages.length} 張圖片？`)) return;
                 setPending(true);
                 setError("");
-                const response = await fetch(`/api/admin/products/${product.id}/images`, {
-                  method: "DELETE",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ urls: pickedImages }),
-                });
-                const data = (await response.json().catch(() => ({}))) as { images?: string[]; error?: string };
-                setPending(false);
-                if (!response.ok) {
-                  setError(data.error || "沒有刪除圖片");
-                  return;
+                try {
+                  const response = await fetch(`/api/admin/products/${product.id}/images`, {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ urls: pickedImages }),
+                  });
+                  const data = (await response.json().catch(() => ({}))) as { images?: string[]; error?: string };
+                  if (!response.ok) {
+                    setError(data.error || "沒有刪除圖片");
+                    return;
+                  }
+                  setImages(data.images ?? []);
+                  setPickedImages([]);
+                  router.refresh();
+                } catch {
+                  setError("網路連線失敗，請再試一次");
+                } finally {
+                  setPending(false);
                 }
-                setImages(data.images ?? []);
-                setPickedImages([]);
-                router.refresh();
               }}
             >
               刪除所選
@@ -278,16 +313,21 @@ export function ProductEditor({ product }: { product: Product }) {
               selected.forEach((file) => body.append("images", file));
               setPending(true);
               setError("");
-              const response = await fetch(`/api/admin/products/${product.id}/images`, { method: "POST", body });
-              const data = (await response.json()) as { images?: string[]; error?: string };
-              setPending(false);
-              if (!response.ok) {
-                setError(data.error || "圖片上傳失敗");
-                return;
+              try {
+                const response = await fetch(`/api/admin/products/${product.id}/images`, { method: "POST", body });
+                const data = (await response.json()) as { images?: string[]; error?: string };
+                if (!response.ok) {
+                  setError(data.error || "圖片上傳失敗");
+                  return;
+                }
+                setImages(data.images ?? images);
+                event.target.value = "";
+                router.refresh();
+              } catch {
+                setError("網路連線失敗，請再試一次");
+              } finally {
+                setPending(false);
               }
-              setImages(data.images ?? images);
-              event.target.value = "";
-              router.refresh();
             }}
           />
         </section>

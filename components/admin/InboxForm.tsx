@@ -48,26 +48,31 @@ export function InboxForm() {
           setPending(true);
           setError("");
           setNote("");
-          const form = new FormData();
-          form.set("sender", sender);
-          form.set("text", text);
-          files.forEach((file) => form.append("images", file));
-          const response = await fetch("/api/admin/ingest", { method: "POST", body: form });
-          const data = (await response.json()) as {
-            error?: string;
-            imageNote?: string;
-            products?: { id: string; title: string }[];
-          };
-          setPending(false);
-          if (!response.ok) {
-            setError(data.error || "上傳失敗");
-            return;
+          try {
+            const form = new FormData();
+            form.set("sender", sender);
+            form.set("text", text);
+            files.forEach((file) => form.append("images", file));
+            const response = await fetch("/api/admin/ingest", { method: "POST", body: form });
+            const data = (await response.json()) as {
+              error?: string;
+              imageNote?: string;
+              products?: { id: string; title: string }[];
+            };
+            if (!response.ok) {
+              setError(data.error || "上傳失敗");
+              return;
+            }
+            const summary = `已建立 ${data.products?.length ?? 0} 項待上架，順序跟訊息一樣。`;
+            sessionStorage.setItem("atelier-ingest-note", [summary, data.imageNote].filter(Boolean).join(""));
+            setFiles([]);
+            router.push("/admin/products?status=pending");
+            router.refresh();
+          } catch {
+            setError("網路連線失敗，請再試一次");
+          } finally {
+            setPending(false);
           }
-          const summary = `已建立 ${data.products?.length ?? 0} 項待上架，順序跟訊息一樣。`;
-          sessionStorage.setItem("atelier-ingest-note", [summary, data.imageNote].filter(Boolean).join(""));
-          setFiles([]);
-          router.push("/admin/products?status=pending");
-          router.refresh();
         }}
       >
         <h1 className="font-serif-tc text-2xl font-bold text-ink">WhatsApp 收件</h1>
