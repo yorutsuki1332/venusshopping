@@ -31,9 +31,15 @@ export function deadlineFromInput(value: string) {
   return date.toISOString();
 }
 
+const LOCAL_DEADLINE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
+
 export function readDeadline(value: unknown): { deadlineAt: string | null; error?: string } {
   if (value == null || value === "") return { deadlineAt: null };
-  const date = new Date(String(value));
+  const raw = String(value).trim();
+  // 與 deadlineFromInput 一致：無時區的 datetime-local 視為香港時間。
+  const date = LOCAL_DEADLINE.test(raw)
+    ? new Date(`${raw.length === 16 ? `${raw}:00` : raw}+08:00`)
+    : new Date(raw);
   if (Number.isNaN(date.getTime())) return { deadlineAt: null, error: "截止時間不正確" };
   return { deadlineAt: date.toISOString() };
 }
