@@ -90,6 +90,7 @@ export async function POST(request: Request) {
         specs: draft.specs,
         images: buckets[index] ?? [],
         joined: 0,
+        deadlineAt: null,
         source: {
           channel: "whatsapp",
           sender,

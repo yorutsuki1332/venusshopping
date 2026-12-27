@@ -31,6 +31,7 @@ export type Product = {
   specs: string[];
   images: string[];
   joined: number;
+  deadlineAt: string | null;
   source: ProductSource;
   createdAt: string;
   updatedAt: string;
@@ -38,6 +39,8 @@ export type Product = {
 };
 
 export type PaymentStatus = "unpaid" | "reported" | "paid";
+
+export type OrderStatus = "pending" | "paid" | "arrived" | "completed";
 
 export type OrderItem = {
   productId: string;
@@ -48,6 +51,21 @@ export type OrderItem = {
   image: string;
 };
 
+export type Delivery = {
+  isHangLaiGarden: boolean;
+  estateOrBuilding: string;
+  blockAndFloor: string;
+  deliveryNote: string;
+};
+
+export type OrderMessage = {
+  id: string;
+  sender: "customer" | "admin";
+  text: string;
+  imageMediaId?: string;
+  createdAt: string;
+};
+
 export type Order = {
   id: string;
   memberId: string | null;
@@ -55,12 +73,22 @@ export type Order = {
   phone: string;
   contact: string;
   note: string;
+  email: string;
+  remark: string;
   items: OrderItem[];
   total: number;
   paymentMethod: "fps";
   paymentStatus: PaymentStatus;
+  status: OrderStatus;
+  paymentReported: boolean;
   reportedAt: string | null;
   paidAt: string | null;
+  arrivedAt: string | null;
+  completedAt: string | null;
+  receiptMediaId: string | null;
+  delivery: Delivery;
+  messages?: OrderMessage[];
+  hasUnreadCustomerMessage?: boolean;
   createdAt: string;
 };
 
@@ -85,6 +113,9 @@ export type ShopSettings = {
   giftLabel: string;
   fpsId: string;
   fpsName: string;
+  alipayQrMediaId: string | null;
+  whatsappNumber: string;
+  contactEmail: string;
   whatsappMessageIds: string[];
   whatsappPendingImages: { sender: string; url: string; at: string; placedOn: string }[];
   whatsappImageNote?: string;

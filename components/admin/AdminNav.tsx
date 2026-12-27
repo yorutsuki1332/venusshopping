@@ -8,7 +8,7 @@ const links = [
   { href: "/admin/inbox", label: "WhatsApp 收件" },
   { href: "/admin/products", label: "商品審核" },
   { href: "/admin/orders", label: "跟團訂單" },
-  { href: "/admin/settings", label: "轉數快" },
+  { href: "/admin/settings", label: "商店設定" },
 ];
 
 export function AdminNav() {
@@ -43,9 +43,14 @@ export function AdminNav() {
             type="button"
             className="rounded-full px-3 py-1.5 text-xs text-stone"
             onClick={async () => {
-              await fetch("/api/auth/logout", { method: "POST" });
-              router.push("/admin/login");
-              router.refresh();
+              try {
+                await fetch("/api/auth/logout", { method: "POST" });
+              } catch {
+                // 連線失敗仍離開後台畫面。
+              } finally {
+                router.push("/admin/login");
+                router.refresh();
+              }
             }}
           >
             登出

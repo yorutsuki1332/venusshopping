@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import { adminPassword, authSecret } from "./secrets";
 
 export const SESSION_COOKIE = "atelier_session";
 
 function secret() {
-  return process.env.AUTH_SECRET || "atelier-seoul-local-dev-secret";
+  return authSecret();
 }
 
 export function expectedToken() {
@@ -11,7 +12,7 @@ export function expectedToken() {
 }
 
 export function passwordMatches(input: string) {
-  const expected = process.env.ADMIN_PASSWORD || "seoul-admin";
+  const expected = adminPassword();
   const left = Buffer.from(input);
   const right = Buffer.from(expected);
   if (left.length !== right.length) return false;

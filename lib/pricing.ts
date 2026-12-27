@@ -13,9 +13,14 @@ export function hkd(amount: number) {
   return `HK$ ${Math.round(amount).toLocaleString("zh-Hant-HK")}`;
 }
 
-export function formatTaipei(iso: string) {
-  return new Date(iso).toLocaleString("zh-Hant-TW", {
-    timeZone: "Asia/Taipei",
+export function giftPromoEnabled(threshold: number, label: string) {
+  return threshold > 0 && label.trim().length > 0;
+}
+
+export function formatHongKong(iso: string) {
+  return new Date(iso).toLocaleString("zh-Hant-HK", {
+    timeZone: "Asia/Hong_Kong",
+    year: "numeric",
     month: "numeric",
     day: "numeric",
     hour: "2-digit",

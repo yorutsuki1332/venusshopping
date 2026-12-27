@@ -15,19 +15,24 @@ export function MemberLoginForm({ nextPath }: { nextPath: string }) {
     event.preventDefault();
     setPending(true);
     setError("");
-    const response = await fetch("/api/member/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, phone, contact }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      setError(data.error || "登入沒有成功");
-      return;
+    try {
+      const response = await fetch("/api/member/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone, contact }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(data.error || "登入沒有成功");
+        return;
+      }
+      router.push(nextPath || "/account");
+      router.refresh();
+    } catch {
+      setError("網路連線失敗，請再試一次");
+    } finally {
+      setPending(false);
     }
-    router.push(nextPath || "/account");
-    router.refresh();
   }
 
   return (
@@ -35,7 +40,7 @@ export function MemberLoginForm({ nextPath }: { nextPath: string }) {
       <div>
         <h1 className="font-serif-tc text-2xl font-bold text-ink">會員登入</h1>
         <p className="mt-2 text-xs leading-relaxed text-stone">
-          目前是開發用假登入：填手機與姓名即可建立／進入帳號，之後再接 OTP。
+          輸入手機與姓名即可登入會員；同一手機再次登入會回到同一帳號，訂單會集中在會員中心。
         </p>
       </div>
       <label className="block text-sm">

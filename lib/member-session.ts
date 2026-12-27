@@ -1,12 +1,13 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { readDb } from "./db";
+import { authSecret } from "./secrets";
 import type { Member } from "./types";
 
 export const MEMBER_COOKIE = "atelier_member";
 
 function secret() {
-  return process.env.AUTH_SECRET || "atelier-seoul-local-dev-secret";
+  return authSecret();
 }
 
 export function memberToken(memberId: string) {

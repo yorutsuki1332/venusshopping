@@ -259,6 +259,7 @@ export async function ingestWhatsAppPayload(payload: WaPayload) {
         specs: draft.specs,
         images: buckets[index] ?? [],
         joined: 0,
+        deadlineAt: null,
         source: {
           channel: "whatsapp",
           sender,

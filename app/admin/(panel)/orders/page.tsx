@@ -1,52 +1,23 @@
-import { OrderActions } from "@/components/admin/OrderActions";
+import { AdminOrdersBoard } from "@/components/admin/AdminOrdersBoard";
 import { readDb } from "@/lib/db";
-import { formatTaipei, hkd } from "@/lib/pricing";
-import type { PaymentStatus } from "@/lib/types";
-
-const statusLabel: Record<PaymentStatus, string> = {
-  unpaid: "未轉帳",
-  reported: "顧客說已轉帳",
-  paid: "已入帳",
-};
+import { mediaSrc } from "@/lib/media";
+import { arrivedNotice, defaultDelivery, deliverySummary } from "@/lib/order-flow";
 
 export const dynamic = "force-dynamic";
 
 export default async function OrdersPage() {
-  const orders = (await readDb()).orders;
+  const orders = (await readDb()).orders.map((order) => ({
+    ...order,
+    receiptSrc: mediaSrc(order.receiptMediaId),
+    deliveryText: deliverySummary(order.delivery ?? defaultDelivery()),
+    notice: arrivedNotice(order),
+  }));
 
   return (
     <main className="space-y-4">
       <h1 className="font-serif-tc text-3xl font-bold text-ink">跟團訂單</h1>
-      <p className="text-sm text-mist">付款只有轉數快。顧客按過「我已轉帳」後，核對銀行入帳再按確認。</p>
-      {orders.length === 0 ? <p className="text-sm text-pebble">還沒有人跟團。</p> : null}
-      <ul className="space-y-3">
-        {orders.map((order) => (
-          <li key={order.id} className="rounded-3xl border border-line bg-paper p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-bold">{order.name}</h2>
-              <span className="text-xs text-pebble">{formatTaipei(order.createdAt)}</span>
-            </div>
-            <p className="mt-1 text-xs text-mist">
-              {order.phone}
-              {order.contact ? ` ・ ${order.contact}` : ""}
-              {order.note ? ` ・ ${order.note}` : ""}
-            </p>
-            <ul className="mt-3 space-y-1 text-sm">
-              {order.items.map((item, index) => (
-                <li key={`${item.productId}-${index}`}>
-                  {item.title} ・ {item.spec} × {item.qty} ・ {hkd(item.unitPrice * item.qty)}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 font-bold">
-              {hkd(order.total)}
-              <span className="ml-2 text-xs font-semibold text-sage-ink">轉數快・{statusLabel[order.paymentStatus]}</span>
-            </p>
-            <p className="mt-1 text-caption text-pebble">訂單編號 {order.id}</p>
-            <OrderActions orderId={order.id} paymentStatus={order.paymentStatus} />
-          </li>
-        ))}
-      </ul>
+      <p className="text-sm text-mist">顧客上傳收據後，核對入帳再把狀態改為已付款。到貨時可複製通知文案，貼到 WhatsApp。</p>
+      <AdminOrdersBoard orders={orders} />
     </main>
   );
 }

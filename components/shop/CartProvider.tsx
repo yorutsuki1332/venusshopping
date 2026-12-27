@@ -103,13 +103,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const key = `${item.productId}::${item.spec}`;
         const existing = current.find((line) => line.key === key);
         if (!existing) {
-          const tier = tierFor(item.tiers, item.qty);
-          writeCart([...current, { ...item, key, unitPrice: tier?.price ?? 0 }]);
+          const qty = Math.min(99, Math.max(1, item.qty));
+          const tier = tierFor(item.tiers, qty);
+          writeCart([...current, { ...item, qty, key, unitPrice: tier?.price ?? 0 }]);
         } else {
           writeCart(
             current.map((line) => {
               if (line.key !== key) return line;
-              const qty = line.qty + item.qty;
+              const qty = Math.min(99, line.qty + item.qty);
               const tier = tierFor(line.tiers, qty);
               return { ...line, qty, unitPrice: tier?.price ?? line.unitPrice };
             }),

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { hkd } from "@/lib/pricing";
+import { giftPromoEnabled, hkd } from "@/lib/pricing";
 import { useCart } from "./CartProvider";
 
 export function ShopChrome({
@@ -18,7 +18,16 @@ export function ShopChrome({
   children: React.ReactNode;
 }) {
   const { lines, count, total, drawerOpen, openDrawer, closeDrawer, removeLine } = useCart();
+  const promo = giftPromoEnabled(giftThreshold, giftLabel);
   const remain = Math.max(0, giftThreshold - total);
+  const trimmedLabel = giftLabel.trim();
+  const giftText = !promo
+    ? ""
+    : total >= giftThreshold
+      ? `已達${trimmedLabel}`
+      : remain > 0 && total > 0
+        ? `再湊 ${hkd(remain)}，${trimmedLabel}`
+        : trimmedLabel;
 
   return (
     <>
@@ -58,7 +67,11 @@ export function ShopChrome({
       </header>
       {children}
       <footer className="border-t border-hem px-5 py-8 text-center text-xs text-pebble">
-        {brand} ・ {brandEnglish} ・ 預訂團購・店家確認商品後才正式上架・付款只收轉數快 FPS
+        <p>{brand} ・ {brandEnglish} ・ 全球好物代購・恆麗園住客專享免費送貨到座頭</p>
+        <p className="mt-2 flex justify-center gap-4">
+          <Link href="/about" className="underline">關於我們</Link>
+          <Link href="/privacy" className="underline">私隱政策</Link>
+        </p>
       </footer>
 
       {drawerOpen ? (
@@ -106,9 +119,7 @@ export function ShopChrome({
                 <span className="text-sm text-mist">預訂合計</span>
                 <span className="text-xl font-bold">{hkd(total)}</span>
               </div>
-              <p className="mb-3 text-caption text-sage">
-                {total >= giftThreshold ? `已達${giftLabel}` : remain > 0 && total > 0 ? `再湊 ${hkd(remain)}，${giftLabel}` : giftLabel}
-              </p>
+              {giftText ? <p className="mb-3 text-caption text-sage">{giftText}</p> : null}
               <Link
                 href="/checkout"
                 onClick={closeDrawer}
