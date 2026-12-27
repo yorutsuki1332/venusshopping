@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HeroCarousel } from "@/components/shop/HeroCarousel";
-import { Lookbook } from "@/components/shop/Lookbook";
+import { LookbookSection } from "@/components/shop/LookbookSection";
 import { readDb } from "@/lib/db";
 import { isProductActive } from "@/lib/product-active";
 
@@ -68,7 +68,7 @@ export default async function HomePage() {
             本期選品還在店家後台確認，正式上架後就會出現在這裡。
           </div>
         ) : (
-          <Lookbook products={products} />
+          <LookbookSection products={products} />
         )}
       </section>
 

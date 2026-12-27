@@ -56,7 +56,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       </button>
       {process.env.NODE_ENV !== "production" ? (
         <p className="mt-4 text-caption leading-relaxed text-pebble">
-          本機未設定 ADMIN_PASSWORD 時，預設密碼是 seoul-admin。
+          本機未設定 ADMIN_PASSWORD 時，請先在環境變數設定後台密碼。
         </p>
       ) : null}
     </form>

@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { withDb } from "@/lib/db";
 import { queueOrderEmail, sendOrderArrivedEmail, sendOrderPaidEmail } from "@/lib/email";
+import { deleteStoredMedia } from "@/lib/media";
 import { applyOrderStatus, ORDER_STATUSES } from "@/lib/order-flow";
+import { orderMessageImageUrls } from "@/lib/order-messages";
 import type { OrderStatus } from "@/lib/types";
 
 type Context = { params: Promise<{ id: string }> };
@@ -39,5 +41,31 @@ export async function POST(request: Request, context: Context) {
   revalidatePath(`/order/${id}`);
   revalidatePath("/admin/orders");
   revalidatePath("/admin");
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(_request: Request, context: Context) {
+  const { id } = await context.params;
+
+  const urls = await withDb((db) => {
+    const index = db.orders.findIndex((item) => item.id === id);
+    if (index === -1) return null;
+    const order = db.orders[index];
+    const collect = [...orderMessageImageUrls(order)];
+    if (order.receiptMediaId) collect.push(order.receiptMediaId);
+    db.orders.splice(index, 1);
+    return collect;
+  });
+
+  if (!urls) {
+    return NextResponse.json({ error: "找不到這筆跟團" }, { status: 404 });
+  }
+
+  const unique = [...new Set(urls)];
+  await Promise.all(unique.map((url) => deleteStoredMedia(url)));
+
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
+  revalidatePath(`/order/${id}`);
   return NextResponse.json({ ok: true });
 }

@@ -58,6 +58,14 @@ export type Delivery = {
   deliveryNote: string;
 };
 
+export type OrderMessage = {
+  id: string;
+  sender: "customer" | "admin";
+  text: string;
+  imageMediaId?: string;
+  createdAt: string;
+};
+
 export type Order = {
   id: string;
   memberId: string | null;
@@ -79,6 +87,8 @@ export type Order = {
   completedAt: string | null;
   receiptMediaId: string | null;
   delivery: Delivery;
+  messages?: OrderMessage[];
+  hasUnreadCustomerMessage?: boolean;
   createdAt: string;
 };
 

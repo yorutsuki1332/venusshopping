@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { deadlineFromInput, deadlineInputValue } from "@/lib/deadline";
 import { isDeadlinePassed } from "@/lib/product-active";
 import type { Product, Tier } from "@/lib/types";
-import { formatTaipei } from "@/lib/pricing";
+import { formatHongKong } from "@/lib/pricing";
 
 type Editable = {
   brand: string;
@@ -334,7 +334,7 @@ export function ProductEditor({ product }: { product: Product }) {
         <section className="rounded-3xl bg-sand p-4">
           <h2 className="text-sm font-bold">原始 WhatsApp 文字</h2>
           <p className="mt-1 text-caption text-stone">
-            {product.source.sender} ・ {formatTaipei(product.source.receivedAt)}
+            {product.source.sender} ・ {formatHongKong(product.source.receivedAt)}
           </p>
           <pre className="mt-3 whitespace-pre-wrap rounded-2xl bg-paper p-3 text-xs leading-relaxed text-bark">
             {product.source.text || "這筆是預設上架商品，沒有原始訊息。"}

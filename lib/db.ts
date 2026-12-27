@@ -213,6 +213,8 @@ function normalize(db: Database): Database {
       order.delivery.blockAndFloor = String(order.delivery.blockAndFloor ?? "");
       order.delivery.deliveryNote = String(order.delivery.deliveryNote ?? "");
     }
+    order.messages ??= [];
+    order.hasUnreadCustomerMessage ??= false;
     syncLegacyPayment(order);
   }
   return db;

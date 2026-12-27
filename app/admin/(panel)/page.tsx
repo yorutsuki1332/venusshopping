@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { readDb } from "@/lib/db";
-import { formatTaipei } from "@/lib/pricing";
+import { formatHongKong } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,7 @@ export default async function AdminHomePage() {
             <li key={product.id}>
               <Link href={`/admin/products/${product.id}`} className="flex items-center justify-between rounded-2xl bg-cream px-3 py-3 text-sm">
                 <span className="font-semibold">{product.title}</span>
-                <span className="text-xs text-pebble">{formatTaipei(product.createdAt)}</span>
+                <span className="text-xs text-pebble">{formatHongKong(product.createdAt)}</span>
               </Link>
             </li>
           ))}

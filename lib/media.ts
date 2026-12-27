@@ -76,17 +76,17 @@ export async function saveImageFiles(files: File[]) {
 
 const RECEIPT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-export function mediaSrc(ref: string | null | undefined) {
-  if (!ref) return "";
-  if (ref.startsWith("/")) return ref;
-  return `/api/media/${ref}`;
-}
+export { mediaSrc } from "./media-src";
 
 export async function saveReceiptFile(file: File) {
+  return saveMessageImageFile(file);
+}
+
+export async function saveMessageImageFile(file: File) {
   const buffer = Buffer.from(await file.arrayBuffer());
-  if (buffer.length > 500 * 1024) throw new Error("收據請小於 500KB");
+  if (buffer.length > 500 * 1024) throw new Error("圖片請小於 500KB");
   const mime = sniff(buffer);
-  if (!mime || !RECEIPT_TYPES.has(mime)) throw new Error("收據只接受 JPG、PNG 或 WEBP");
+  if (!mime || !RECEIPT_TYPES.has(mime)) throw new Error("只接受 JPG、PNG 或 WEBP");
   return writeImage(buffer, mime);
 }
 

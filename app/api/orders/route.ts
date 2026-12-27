@@ -123,6 +123,8 @@ export async function POST(request: Request) {
       completedAt: null,
       receiptMediaId: null,
       delivery,
+      messages: [],
+      hasUnreadCustomerMessage: false,
       createdAt: new Date().toISOString(),
     };
     db.orders.unshift(order);

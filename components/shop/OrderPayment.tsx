@@ -72,18 +72,18 @@ export function OrderPayment({
   }
 
   return (
-    <section className="mt-6 text-left">
+    <section className="mt-6 min-w-0 overflow-hidden text-left">
       <h2 className="font-serif-tc text-lg font-bold text-ink">付款</h2>
-      <p className="mt-1 text-xs leading-relaxed text-stone">請支付 {hkd(total)}。轉帳時在備註填上訂單編號。</p>
+      <p className="mt-1 text-xs leading-relaxed break-words text-stone">請支付 {hkd(total)}。轉帳時在備註填上訂單編號。</p>
       {hasMethod ? (
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid min-w-0 gap-3 md:grid-cols-2">
           {fpsId ? (
-            <div className="rounded-3xl bg-sand p-4">
+            <div className="min-w-0 overflow-hidden rounded-3xl bg-sand p-4">
               <p className="text-xs font-semibold tracking-wider text-sage-ink">轉數快 FPS</p>
-              <dl className="mt-3 space-y-2 text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-pebble">識別碼</dt>
-                  <dd className="font-semibold">
+              <dl className="mt-3 space-y-3 text-sm">
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                  <dt className="shrink-0 text-pebble">識別碼</dt>
+                  <dd className="min-w-0 break-all font-semibold sm:text-right">
                     {fpsId}{" "}
                     <button type="button" className="text-xs text-sage-ink underline" onClick={() => copy("識別碼", fpsId)}>
                       複製
@@ -91,18 +91,18 @@ export function OrderPayment({
                   </dd>
                 </div>
                 {fpsName ? (
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-pebble">收款人</dt>
-                    <dd className="font-semibold">{fpsName}</dd>
+                  <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                    <dt className="shrink-0 text-pebble">收款人</dt>
+                    <dd className="min-w-0 break-words font-semibold sm:text-right">{fpsName}</dd>
                   </div>
                 ) : null}
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-pebble">金額</dt>
-                  <dd className="font-semibold">{hkd(total)}</dd>
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                  <dt className="shrink-0 text-pebble">金額</dt>
+                  <dd className="font-semibold sm:text-right">{hkd(total)}</dd>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-pebble">訂單編號</dt>
-                  <dd className="font-semibold">
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                  <dt className="shrink-0 text-pebble">訂單編號</dt>
+                  <dd className="min-w-0 font-semibold sm:text-right">
                     <span className="break-all">{orderId}</span>{" "}
                     <button type="button" className="text-xs text-sage-ink underline" onClick={() => copy("編號", orderId)}>
                       複製
@@ -113,10 +113,10 @@ export function OrderPayment({
             </div>
           ) : null}
           {alipaySrc ? (
-            <div className="rounded-3xl bg-sand p-4">
+            <div className="min-w-0 overflow-hidden rounded-3xl bg-sand p-4">
               <p className="text-xs font-semibold tracking-wider text-sage-ink">支付寶 AlipayHK</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={alipaySrc} alt="支付寶收款碼" className="mt-3 w-full rounded-2xl bg-white object-contain" />
+              <img src={alipaySrc} alt="支付寶收款碼" className="mt-3 w-full max-w-full rounded-2xl bg-white object-contain" />
               <p className="mt-2 text-sm font-semibold">金額 {hkd(total)}</p>
             </div>
           ) : null}
