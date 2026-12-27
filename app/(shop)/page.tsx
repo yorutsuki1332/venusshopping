@@ -79,7 +79,7 @@ export default async function HomePage() {
         {[
           ["01 選購下單", "挑選心頭好加入跟團清單，填寫聯絡及交收資料即可輕鬆落單。"],
           ["02 付款回報", "下單後依訂單頁的轉數快或支付寶付款，上傳收據截圖待店家確認入帳。"],
-          ["03 到貨通知", "貨品到港後會透過電郵通知取貨；恆麗園住客專享一件免費送貨到座頭！"],
+          ["03 到貨通知", "貨品到港後會透過電郵通知取貨；恆麗園住客專享免費送貨到座頭！"],
         ].map(([title, body]) => (
           <div key={title} className="rounded-3xl border border-line bg-paper p-5">
             <h3 className="font-serif-tc text-base font-bold text-ink">{title}</h3>
