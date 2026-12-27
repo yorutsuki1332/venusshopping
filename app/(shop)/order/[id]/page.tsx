@@ -59,7 +59,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   {item.spec} × {item.qty}
                 </span>
               </span>
-              <span className="shrink-0">{hkd(item.unitPrice * item.qty)}</span>
+              <span className="shrink-0 whitespace-nowrap">{hkd(item.unitPrice * item.qty)}</span>
             </li>
           ))}
         </ul>

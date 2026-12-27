@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { hkd } from "@/lib/pricing";
+import { giftPromoEnabled, hkd } from "@/lib/pricing";
 import { useCart } from "./CartProvider";
 
 export function ShopChrome({
@@ -18,14 +18,16 @@ export function ShopChrome({
   children: React.ReactNode;
 }) {
   const { lines, count, total, drawerOpen, openDrawer, closeDrawer, removeLine } = useCart();
+  const promo = giftPromoEnabled(giftThreshold, giftLabel);
   const remain = Math.max(0, giftThreshold - total);
-  const giftText = !giftLabel
+  const trimmedLabel = giftLabel.trim();
+  const giftText = !promo
     ? ""
     : total >= giftThreshold
-      ? `已達${giftLabel}`
+      ? `已達${trimmedLabel}`
       : remain > 0 && total > 0
-        ? `再湊 ${hkd(remain)}，${giftLabel}`
-        : giftLabel;
+        ? `再湊 ${hkd(remain)}，${trimmedLabel}`
+        : trimmedLabel;
 
   return (
     <>

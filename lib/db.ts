@@ -37,6 +37,10 @@ function heroSnapshot(settings: Database["settings"]) {
   });
 }
 
+function giftSnapshot(settings: Database["settings"]) {
+  return `${settings.giftThreshold}:${settings.giftLabel ?? ""}`;
+}
+
 function applyDefaultHero(settings: Database["settings"]) {
   settings.heroTitle = DEFAULT_HERO_TITLE;
   settings.heroSubtitle = DEFAULT_HERO_SUBTITLE;
@@ -68,6 +72,15 @@ function shouldUpgradeLegacyHero(settings: Database["settings"]) {
 function migrateLegacyHero(settings: Database["settings"]) {
   if (shouldUpgradeLegacyHero(settings)) {
     applyDefaultHero(settings);
+  }
+}
+
+/** 舊示範店滿額贈品文案（NT$／首爾帆布袋）— 清空門檻與文案。 */
+function migrateLegacyGift(settings: Database["settings"]) {
+  const label = String(settings.giftLabel ?? "");
+  if (label.includes("滿 NT$") || label.includes("首爾品牌帆布袋")) {
+    settings.giftThreshold = 0;
+    settings.giftLabel = "";
   }
 }
 
@@ -170,6 +183,7 @@ function normalize(db: Database): Database {
     db.settings.brandEnglish = "Venus shopping";
   }
   migrateLegacyHero(db.settings);
+  migrateLegacyGift(db.settings);
   db.settings.heroImage ??= "";
   db.settings.tags ??= [...DEFAULT_HERO_TAGS];
   db.settings.fpsId ??= "";
@@ -223,9 +237,10 @@ function normalize(db: Database): Database {
 function readFileDb(): Database {
   ensure();
   const db = JSON.parse(fs.readFileSync(dbFile, "utf8")) as Database;
-  const before = heroSnapshot(db.settings);
+  const beforeHero = heroSnapshot(db.settings);
+  const beforeGift = giftSnapshot(db.settings);
   normalize(db);
-  if (heroSnapshot(db.settings) !== before) save(db);
+  if (heroSnapshot(db.settings) !== beforeHero || giftSnapshot(db.settings) !== beforeGift) save(db);
   return db;
 }
 
@@ -255,9 +270,10 @@ async function ensureRemote() {
 async function readRemote(): Promise<Database> {
   await ensureRemote();
   const [row] = await sql()<{ body: Database }[]>`select body from shop_state where id = 1`;
-  const before = heroSnapshot(row.body.settings);
+  const beforeHero = heroSnapshot(row.body.settings);
+  const beforeGift = giftSnapshot(row.body.settings);
   const db = normalize(row.body);
-  if (heroSnapshot(db.settings) !== before) {
+  if (heroSnapshot(db.settings) !== beforeHero || giftSnapshot(db.settings) !== beforeGift) {
     await sql()`update shop_state set body = ${sql().json(db)} where id = 1`;
   }
   return db;

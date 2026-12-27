@@ -3,6 +3,7 @@ import { HeroCarousel } from "@/components/shop/HeroCarousel";
 import { LookbookSection } from "@/components/shop/LookbookSection";
 import { readDb } from "@/lib/db";
 import { isProductActive } from "@/lib/product-active";
+import { giftPromoEnabled } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -60,8 +61,10 @@ export default async function HomePage() {
 
       <section id="lookbook" className="mx-auto max-w-5xl px-5 py-8">
         <div className="mx-auto mb-8 max-w-md text-center">
-          <h2 className="font-serif-tc text-2xl font-bold text-ink">Lookbook & 團購選品清單</h2>
-          {db.settings.giftLabel ? <p className="mt-1.5 text-xs text-stone">{db.settings.giftLabel}</p> : null}
+          <h2 className="font-serif-tc text-2xl font-bold text-ink">團購選品清單</h2>
+          {giftPromoEnabled(db.settings.giftThreshold, db.settings.giftLabel) ? (
+            <p className="mt-1.5 text-xs text-stone">{db.settings.giftLabel.trim()}</p>
+          ) : null}
         </div>
         {products.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-shell bg-paper px-6 py-16 text-center text-sm text-stone">

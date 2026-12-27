@@ -20,7 +20,7 @@ export async function PUT(request: Request) {
     fpsName?: string;
     whatsappNumber?: string;
     contactEmail?: string;
-    giftThreshold?: number;
+    giftThreshold?: number | string;
     giftLabel?: string;
     heroTitle?: string;
     heroSubtitle?: string;
@@ -32,7 +32,9 @@ export async function PUT(request: Request) {
   const whatsappNumber = rawWhatsapp.replace(/\D/g, "").slice(0, 15);
   const contactEmail = body?.contactEmail?.trim() ?? "";
   const giftLabel = body?.giftLabel?.trim() ?? "";
-  const giftThreshold = Math.round(Number(body?.giftThreshold));
+  const rawThreshold = body?.giftThreshold;
+  const giftThreshold =
+    rawThreshold === "" || rawThreshold == null ? 0 : Math.round(Number(rawThreshold));
   const heroTitle = body?.heroTitle?.trim() ?? "";
   const heroSubtitle = body?.heroSubtitle?.trim() ?? "";
   const tags = parseTagsInput(body?.tagsInput ?? "");
