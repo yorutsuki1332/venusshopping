@@ -67,7 +67,7 @@ export function ShopChrome({
       </header>
       {children}
       <footer className="border-t border-hem px-5 py-8 text-center text-xs text-pebble">
-        <p>{brand} ・ {brandEnglish} ・ 預訂團購・店家確認商品後才正式上架</p>
+        <p>{brand} ・ {brandEnglish} ・ 全球好物代購・恆麗園住客免費送貨到座頭</p>
         <p className="mt-2 flex justify-center gap-4">
           <Link href="/about" className="underline">關於我們</Link>
           <Link href="/privacy" className="underline">私隱政策</Link>
